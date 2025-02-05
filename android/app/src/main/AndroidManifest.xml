@@ -28,6 +28,7 @@
         <category android:name="android.intent.category.BROWSABLE"/>
         <data android:scheme="focusApp"/>
         <data android:scheme="com.anonymous.focusApp"/>
+        <data android:scheme="exp+focusapp"/>
       </intent-filter>
     </activity>
   </application>
