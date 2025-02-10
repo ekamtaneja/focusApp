@@ -20,15 +20,6 @@
         "googleSignIn": {
           "reservedClientId": "com.googleusercontent.apps.1240468307-itnkl9coadreveebjibkq389o4c81419"
         }
-      },
-      "infoPlist": {
-        "CFBundleURLTypes": [
-          {
-            "CFBundleURLSchemes": [
-              "com.googleusercontent.apps.1240468307-itnkl9coadreveebjibkq389o4c81419"
-            ]
-          }
-        ]
       }
     },
     "android": {
@@ -36,8 +27,7 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
-      "package": "com.anonymous.focusApp",
-      "googleServicesFile": "./google-services.json"
+      "package": "com.anonymous.focusApp"
     },
     "web": {
       "favicon": "./assets/favicon.png"

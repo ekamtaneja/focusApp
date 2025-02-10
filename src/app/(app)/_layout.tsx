@@ -1,28 +1,50 @@
 import { Tabs } from "expo-router";
-import { useEffect } from "react";
+import { useEffect, useCallback } from "react";
 import { useRouter } from "expo-router";
 import { supabase } from "../../lib/supabase";
-import { FontAwesome } from "@expo/vector-icons";
+import { FontAwesome, Ionicons } from "@expo/vector-icons";
+import { TouchableOpacity, Text, StyleSheet, View } from "react-native";
+import { GoogleSignin } from "@react-native-google-signin/google-signin";
 
 export default function AppLayout() {
   const router = useRouter();
 
-  // Check authentication status
+  // Move handleLogout outside useEffect and memoize it
+  const handleLogout = useCallback(async () => {
+    try {
+      // Sign out from Google if signed in with Google
+      const userInfo = await GoogleSignin.getCurrentUser();
+      if (userInfo) {
+        await GoogleSignin.signOut();
+      }
+      
+      // Sign out from Supabase
+      await supabase.auth.signOut();
+    } catch (error) {
+      console.error("Error signing out:", error);
+    }
+  }, []);
+
   useEffect(() => {
+    // Initial session check
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!session) {
-        // Redirect to login if not authenticated
         router.replace("/(auth)/login");
       }
     });
 
     // Subscribe to auth changes
-    supabase.auth.onAuthStateChange((event, session) => {
-      if (!session) {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT') {
         router.replace("/(auth)/login");
       }
     });
-  }, []);
+
+    // Cleanup subscription
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, [router]);
 
   return (
     <Tabs
@@ -33,6 +55,17 @@ export default function AppLayout() {
           backgroundColor: "#0284c7",
         },
         headerTintColor: "#fff",
+        headerLeft: () => (
+          <TouchableOpacity 
+            onPress={handleLogout} 
+            style={styles.logoutButton}
+          >
+            <View style={styles.logoutContainer}>
+              <Ionicons name="chevron-back" size={24} color="white" />
+              <Text style={styles.logoutText}>Logout</Text>
+            </View>
+          </TouchableOpacity>
+        ),
       }}
     >
       <Tabs.Screen
@@ -75,20 +108,20 @@ export default function AppLayout() {
   );
 }
 
-// Logout Button Component
-import { TouchableOpacity, Text } from "react-native";
-
-function LogoutButton() {
-  const router = useRouter();
-
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-    router.replace("/(auth)/login");
-  };
-
-  return (
-    <TouchableOpacity onPress={handleLogout} style={{ marginRight: 15 }}>
-      <Text style={{ color: "white", fontSize: 16 }}>Logout</Text>
-    </TouchableOpacity>
-  );
-}
+const styles = StyleSheet.create({
+  logoutButton: {
+    marginRight: 16,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+  },
+  logoutContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  logoutText: {
+    color: 'white',
+    fontSize: 16,
+    fontWeight: '500',
+  },
+});

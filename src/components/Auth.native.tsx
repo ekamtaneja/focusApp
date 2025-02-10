@@ -12,8 +12,8 @@ export default function () {
       "1240468307-8us82kpehth6v5smaftb72ocu1s1u3t5.apps.googleusercontent.com",
     // androidClientId:
     //   "1240468307-jb55ru80k2r3k9r2p787lfrnhqi813e9.apps.googleusercontent.com",
-    // iosClientId:
-    //   "1240468307-itnkl9coadreveebjibkq389o4c81419.apps.googleusercontent.com",
+    iosClientId:
+      "1240468307-itnkl9coadreveebjibkq389o4c81419.apps.googleusercontent.com",
   });
 
   return (

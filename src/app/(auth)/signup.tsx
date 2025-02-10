@@ -8,12 +8,13 @@ import {
 } from "react-native";
 import React, { useState, useEffect } from "react";
 import { supabase } from "../../lib/supabase";
-import { Link, useRouter } from "expo-router";
+import { Link, useRouter, Stack } from "expo-router";
 import {
   GoogleSignin,
   GoogleSigninButton,
   statusCodes,
 } from "@react-native-google-signin/google-signin";
+import { Ionicons } from "@expo/vector-icons";
 
 const Signup = () => {
   const [email, setEmail] = useState("");
@@ -21,24 +22,13 @@ const Signup = () => {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
 
-  useEffect(() => {
-    GoogleSignin.configure({
-      scopes: ["https://www.googleapis.com/auth/drive.readonly"],
-      webClientId:
-        "1240468307-8us82kpehth6v5smaftb72ocu1s1u3t5.apps.googleusercontent.com",
-      // androidClientId:
-      //   "1240468307-jb55ru80k2r3k9r2p787lfrnhqi813e9.apps.googleusercontent.com",
-      iosClientId:
-        "1240468307-itnkl9coadreveebjibkq389o4c81419.apps.googleusercontent.com",
-    });
-  }, []);
-
+  
   async function signUpWithEmail() {
     if (!email || !password) {
       Alert.alert("Error", "Please fill in all fields");
       return;
     }
-
+    
     setLoading(true);
     try {
       const { data, error } = await supabase.auth.signUp({
@@ -48,7 +38,7 @@ const Signup = () => {
           emailRedirectTo: "focusapp://", // Your app's deep link
         },
       });
-
+      
       if (error) {
         Alert.alert("Error", error.message);
       } else if (data.user) {
@@ -71,39 +61,51 @@ const Signup = () => {
     }
   }
 
+  useEffect(() => {
+    GoogleSignin.configure({
+      scopes: ["https://www.googleapis.com/auth/drive.readonly"],
+      webClientId:
+        "1240468307-8us82kpehth6v5smaftb72ocu1s1u3t5.apps.googleusercontent.com",
+      // androidClientId:
+      //   "1240468307-jb55ru80k2r3k9r2p787lfrnhqi813e9.apps.googleusercontent.com",
+      iosClientId:
+        "1240468307-itnkl9coadreveebjibkq389o4c81419.apps.googleusercontent.com",
+    });
+  }, []);
+  
   async function signUpWithGoogle() {
     try {
       await GoogleSignin.hasPlayServices();
       const userInfo = await GoogleSignin.signIn();
-    
-      if (userInfo.data.idToken) {  // Use userInfo.user.idToken
+
+      if (userInfo.data && userInfo.data.idToken) {
         const { data, error } = await supabase.auth.signInWithIdToken({
-          provider: 'google',
-          token: userInfo.data.idToken,  // Use userInfo.user.idToken
+          provider: "google",
+          token: userInfo.data.idToken,
         });
 
         if (error) throw error;
-      
+
         if (data.user) {
-          router.replace('/(app)/home');
+          router.replace("/(app)/home");
         }
       } else {
-        throw new Error('No ID token present!');
+        throw new Error("No userinfo.data/ID token present!");
       }
     } catch (error: any) {
-      console.error('Google Sign In Error:', error);
+      console.error("Google Sign In Error:", error);
       if (error.code === statusCodes.SIGN_IN_CANCELLED) {
         // user cancelled the login flow
-        Alert.alert('Cancelled', 'Google sign in was cancelled');
+        Alert.alert("Cancelled", "Google sign in was cancelled");
       } else if (error.code === statusCodes.IN_PROGRESS) {
         // operation (e.g. sign in) is in progress already
-        Alert.alert('In Progress', 'Sign in is already in progress');
+        Alert.alert("In Progress", "Sign in is already in progress");
       } else if (error.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
         // play services not available or outdated
-        Alert.alert('Error', 'Play services not available or outdated');
+        Alert.alert("Error", "Play services not available or outdated");
       } else {
         // some other error happened
-        Alert.alert('Error', error.message || 'An unexpected error occurred');
+        Alert.alert("Error", error.message || "An unexpected error occurred");
       }
     }
   }
@@ -116,58 +118,81 @@ const Signup = () => {
   }
 
   return (
-    <View style={styles.container}>
-      <View style={styles.formContainer}>
-        <Text style={styles.title}>Create Account</Text>
+    <>
+      <Stack.Screen
+        options={{
+          headerShown: true,
+          headerStyle: {
+            backgroundColor: "#0284c7",
+          },
+          headerTintColor: "#fff",
+          title: "Sign Up",
+          headerLeft: () => (
+            <TouchableOpacity 
+              onPress={() => router.replace("/")} 
+              style={styles.backButton}
+            >
+              <View style={styles.backContainer}>
+                <Ionicons name="chevron-back" size={24} color="white" />
+                <Text style={styles.backText}>Back</Text>
+              </View>
+            </TouchableOpacity>
+          ),
+        }}
+      />
+      <View style={styles.container}>
+        <View style={styles.formContainer}>
+          <Text style={styles.title}>Create Account</Text>
 
-        <TextInput
-          style={styles.input}
-          placeholder="Email"
-          value={email}
-          onChangeText={setEmail}
-          autoCapitalize="none"
-        />
-        <TextInput
-          style={styles.input}
-          placeholder="Password"
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry
-        />
-
-        <TouchableOpacity
-          style={styles.button}
-          onPress={signUpWithEmail}
-          disabled={loading}
-        >
-          <Text style={styles.buttonText}>
-            {loading ? "Creating Account..." : "Sign Up"}
-          </Text>
-        </TouchableOpacity>
-
-        <View style={styles.divider}>
-          <View style={styles.dividerLine} />
-          <Text style={styles.dividerText}>or</Text>
-          <View style={styles.dividerLine} />
-        </View>
-
-        <View style={styles.googleButtonContainer}>
-          <GoogleSigninButton
-            size={GoogleSigninButton.Size.Wide}
-            color={GoogleSigninButton.Color.Dark}
-            onPress={signUpWithGoogle}
+          <TextInput
+            style={styles.input}
+            placeholder="Email"
+            value={email}
+            onChangeText={setEmail}
+            autoCapitalize="none"
           />
+          <TextInput
+            style={styles.input}
+            placeholder="Password"
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+          />
+
+          <TouchableOpacity
+            style={styles.button}
+            onPress={signUpWithEmail}
+            disabled={loading}
+          >
+            <Text style={styles.buttonText}>
+              {loading ? "Creating Account..." : "Sign Up"}
+            </Text>
+          </TouchableOpacity>
+
+          <View style={styles.divider}>
+            <View style={styles.dividerLine} />
+            <Text style={styles.dividerText}>or</Text>
+            <View style={styles.dividerLine} />
+          </View>
+
+          <View style={styles.googleButtonContainer}>
+            <GoogleSigninButton
+              size={GoogleSigninButton.Size.Wide}
+              color={GoogleSigninButton.Color.Dark}
+              onPress={signUpWithGoogle}
+            />
+          </View>
+
+          <TouchableOpacity style={styles.button} onPress={signUpWithApple}>
+            <Text style={styles.buttonText}>Sign up with Apple</Text>
+          </TouchableOpacity>
+
+          <Link href="/auth/login" style={styles.link}>
+            Already have an account? Sign in
+          </Link>
         </View>
-
-        <TouchableOpacity style={styles.button} onPress={signUpWithApple}>
-          <Text style={styles.buttonText}>Sign up with Apple</Text>
-        </TouchableOpacity>
-
-        <Link href="/auth/login" style={styles.link}>
-          Already have an account? Sign in
-        </Link>
       </View>
-    </View>
+    </>
   );
 };
 
@@ -230,6 +255,20 @@ const styles = StyleSheet.create({
   googleButtonContainer: {
     alignItems: "center",
     marginVertical: 10,
+  },
+  backButton: {
+    marginLeft: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 4,
+  },
+  backContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  backText: {
+    color: 'white',
+    fontSize: 17,
+    marginLeft: -4,
   },
 });
 
