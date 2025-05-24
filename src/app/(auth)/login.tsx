@@ -108,20 +108,14 @@ const Login = () => {
     <>
       <Stack.Screen
         options={{
-          headerShown: true,
-          headerStyle: {
-            backgroundColor: "#0284c7",
-          },
-          headerTintColor: "#fff",
-          title: "Login",
+          animation: "slide_from_right",
           headerLeft: () => (
-            <TouchableOpacity 
-              onPress={() => router.replace("/")} 
+            <TouchableOpacity
+              onPress={() => router.replace("/(auth)/homepage")}
               style={styles.backButton}
             >
               <View style={styles.backContainer}>
-                <Ionicons name="chevron-back" size={24} color="white" />
-                <Text style={styles.backText}>Back</Text>
+                <Ionicons name="chevron-back" size={24} color="blue" />
               </View>
             </TouchableOpacity>
           ),
@@ -253,11 +247,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   backContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
   },
   backText: {
-    color: 'white',
+    color: "white",
     fontSize: 17,
     marginLeft: -4,
   },

@@ -22,13 +22,12 @@ const Signup = () => {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
 
-  
   async function signUpWithEmail() {
     if (!email || !password) {
       Alert.alert("Error", "Please fill in all fields");
       return;
     }
-    
+
     setLoading(true);
     try {
       const { data, error } = await supabase.auth.signUp({
@@ -38,7 +37,7 @@ const Signup = () => {
           emailRedirectTo: "focusapp://", // Your app's deep link
         },
       });
-      
+
       if (error) {
         Alert.alert("Error", error.message);
       } else if (data.user) {
@@ -72,7 +71,7 @@ const Signup = () => {
         "1240468307-itnkl9coadreveebjibkq389o4c81419.apps.googleusercontent.com",
     });
   }, []);
-  
+
   async function signUpWithGoogle() {
     try {
       await GoogleSignin.hasPlayServices();
@@ -121,27 +120,20 @@ const Signup = () => {
     <>
       <Stack.Screen
         options={{
-          headerShown: true,
-          headerStyle: {
-            backgroundColor: "#0284c7",
-          },
-          headerTintColor: "#fff",
-          title: "Sign Up",
-          headerLeft: () => (
-            <TouchableOpacity 
-              onPress={() => router.replace("/")} 
-              style={styles.backButton}
-            >
-              <View style={styles.backContainer}>
-                <Ionicons name="chevron-back" size={24} color="white" />
-                <Text style={styles.backText}>Back</Text>
-              </View>
-            </TouchableOpacity>
-          ),
+          animation: "slide_from_right",
+          headerShown: false,
         }}
       />
       <View style={styles.container}>
         <View style={styles.formContainer}>
+          <TouchableOpacity
+              onPress={() => router.replace("/(auth)/homepage")}
+              style={styles.backButton}
+            >
+              <View style={styles.backContainer}>
+                <Ionicons name="chevron-back" size={24} color="blue" />
+              </View>
+            </TouchableOpacity>
           <Text style={styles.title}>Create Account</Text>
 
           <TextInput
@@ -257,18 +249,15 @@ const styles = StyleSheet.create({
     marginVertical: 10,
   },
   backButton: {
-    marginLeft: 8,
-    paddingVertical: 8,
-    paddingHorizontal: 4,
+    position: "absolute",
+    top: 40,
+    left: 0,
+    zIndex: 1,
+    padding: 8,
   },
   backContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  backText: {
-    color: 'white',
-    fontSize: 17,
-    marginLeft: -4,
+    flexDirection: "row",
+    alignItems: "center",
   },
 });
 
