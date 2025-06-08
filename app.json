@@ -15,12 +15,13 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.anonymous.focusApp",
+      "bundleIdentifier": "com.ekam.focusApp",
       "config": {
         "googleSignIn": {
           "reservedClientId": "com.googleusercontent.apps.1240468307-itnkl9coadreveebjibkq389o4c81419"
         }
-      }
+      },
+      "appleTeamId": "76XKNX23UG"
     },
     "android": {
       "adaptiveIcon": {

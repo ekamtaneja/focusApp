@@ -15,6 +15,7 @@ import {
   statusCodes,
 } from "@react-native-google-signin/google-signin";
 import { Ionicons } from "@expo/vector-icons";
+import { EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_ANON_KEY } from "@env";
 
 const Login = () => {
   const [email, setEmail] = useState("");
@@ -48,7 +49,52 @@ const Login = () => {
     }
   }
 
+  async function testNetworkConnectivity() {
+    console.log("🌐 Testing network connectivity...");
+    try {
+      // Test basic internet
+      const basicTest = await fetch("https://httpbin.org/ip");
+      console.log("✅ Basic internet works:", basicTest.status);
+
+      // Test Supabase Auth endpoint specifically
+      console.log("🔍 Testing Supabase Auth endpoint...");
+      const authTest = await fetch(
+        EXPO_PUBLIC_SUPABASE_URL + "/auth/v1/settings",
+        {
+          headers: {
+            apikey: EXPO_PUBLIC_SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${EXPO_PUBLIC_SUPABASE_ANON_KEY}`,
+          },
+        },
+      );
+      console.log("✅ Supabase Auth endpoint:", authTest.status);
+
+      // Test Supabase REST API endpoint
+      const restTest = await fetch(EXPO_PUBLIC_SUPABASE_URL + "/rest/v1/", {
+        headers: {
+          apikey: EXPO_PUBLIC_SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${EXPO_PUBLIC_SUPABASE_ANON_KEY}`,
+        },
+      });
+      console.log("✅ Supabase REST endpoint:", restTest.status);
+    } catch (error) {
+      console.error("❌ Network test failed:", error);
+    }
+  }
+
+  async function testSupabaseConnection() {
+    console.log("🧪 Testing Supabase connection...");
+    try {
+      const { data, error } = await supabase.from("test").select("*").limit(1);
+      console.log("✅ Supabase connection test:", { data, error });
+    } catch (error) {
+      console.error("❌ Supabase connection failed:", error);
+    }
+  }
+
   useEffect(() => {
+    testNetworkConnectivity();
+
     GoogleSignin.configure({
       scopes: ["https://www.googleapis.com/auth/drive.readonly"],
       webClientId:
@@ -124,6 +170,17 @@ const Login = () => {
       <View style={styles.container}>
         <View style={styles.formContainer}>
           <Text style={styles.title}>Welcome Back</Text>
+
+          {/* Debug Network Button */}
+          <TouchableOpacity
+            style={[styles.button, { backgroundColor: "#10B981" }]}
+            onPress={() => {
+              testNetworkConnectivity();
+              testSupabaseConnection();
+            }}
+          >
+            <Text style={styles.buttonText}>🔍 Test Network Connection</Text>
+          </TouchableOpacity>
 
           <TextInput
             style={styles.input}

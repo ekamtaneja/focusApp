@@ -35,12 +35,6 @@ export default function Library() {
       category: "Ambient",
     },
     {
-      id: "3",
-      title: "Forest Kids",
-      source: require("../../assets/audio/kids_in_forest.wav"),
-      category: "Nature",
-    },
-    {
       id: "4",
       title: "Can Opening",
       source: require("../../assets/audio/open_can.wav"),
