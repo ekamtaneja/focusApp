@@ -5,8 +5,11 @@ import {
   ScrollView,
   TouchableOpacity,
 } from "react-native";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import PlayAudioButton from "../../components/PlayAudioButton";
+import MixerModal from "../../components/MixerModal";
+import { FontAwesome } from "@expo/vector-icons";
+import { audioManager } from "../../services/AudioManager";
 
 type SoundCategory = "All" | "Nature" | "Ambient" | "White Noise";
 
@@ -20,6 +23,28 @@ interface Sound {
 export default function LibraryScreen() {
   const [selectedCategory, setSelectedCategory] =
     useState<SoundCategory>("All");
+  const [showMixer, setShowMixer] = useState(false);
+  const [playingTracksCount, setPlayingTracksCount] = useState(0);
+
+  useEffect(() => {
+    // Listen for audio manager updates to show/hide mixer button
+    const handleAudioUpdate = () => {
+      const activeTracks = audioManager.getActiveTracks();
+      const playingCount = activeTracks.filter(
+        (track) => track.isPlaying,
+      ).length;
+      setPlayingTracksCount(playingCount);
+    };
+
+    audioManager.addListener(handleAudioUpdate);
+
+    // Initial load
+    handleAudioUpdate();
+
+    return () => {
+      audioManager.removeListener(handleAudioUpdate);
+    };
+  }, []);
 
   const soundLibrary: Sound[] = [
     {
@@ -33,6 +58,12 @@ export default function LibraryScreen() {
       title: "Ballet Class",
       source: require("../../assets/audio/ballet_class.wav"),
       category: "Ambient",
+    },
+    {
+      id: "3",
+      title: "Forest Birds",
+      source: require("../../assets/audio/forest-birds.mp3"),
+      category: "Nature",
     },
     {
       id: "4",
@@ -51,6 +82,18 @@ export default function LibraryScreen() {
       title: "UI Sounds",
       source: require("../../assets/audio/uiuiui.wav"),
       category: "Ambient",
+    },
+    {
+      id: "7",
+      title: "Nature Birds",
+      source: require("../../assets/audio/nature-birds.mp3"),
+      category: "Nature",
+    },
+    {
+      id: "8",
+      title: "Rain",
+      source: require("../../assets/audio/rain.mp3"),
+      category: "Nature",
     },
   ];
 
@@ -115,6 +158,22 @@ export default function LibraryScreen() {
           ))}
         </View>
       </ScrollView>
+
+      {/* Mixer Button - only show when sounds are playing */}
+      {playingTracksCount > 0 && (
+        <TouchableOpacity
+          style={styles.mixerButton}
+          onPress={() => setShowMixer(true)}
+        >
+          <FontAwesome name="sliders" size={20} color="white" />
+          <Text style={styles.mixerButtonText}>
+            Mixer ({playingTracksCount})
+          </Text>
+        </TouchableOpacity>
+      )}
+
+      {/* Mixer Modal */}
+      <MixerModal visible={showMixer} onClose={() => setShowMixer(false)} />
     </View>
   );
 }
@@ -169,5 +228,31 @@ const styles = StyleSheet.create({
   soundItem: {
     width: "33.33%",
     aspectRatio: 1,
+  },
+  mixerButton: {
+    position: "absolute",
+    bottom: 15, // Almost flush with the tab bar
+    left: 20,
+    right: 20,
+    backgroundColor: "#0284c7",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 16,
+    borderRadius: 12,
+    elevation: 8,
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: 4,
+    },
+    shadowOpacity: 0.3,
+    shadowRadius: 6,
+    gap: 8,
+  },
+  mixerButtonText: {
+    color: "white",
+    fontSize: 16,
+    fontWeight: "700",
   },
 });

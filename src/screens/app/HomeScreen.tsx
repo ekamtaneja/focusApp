@@ -1,6 +1,7 @@
 import { View, Text, StyleSheet } from "react-native";
 import React from "react";
 import { useAppSelector } from "../../store/hooks";
+import { FontAwesome } from "@expo/vector-icons";
 
 export default function HomeScreen() {
   const { user } = useAppSelector((state) => state.auth);
@@ -8,21 +9,25 @@ export default function HomeScreen() {
   return (
     <View style={styles.container}>
       <Text style={styles.welcomeText}>
-        Welcome{user?.email ? `, ${user.email}!` : "!"}
-      </Text>
-      <Text style={styles.subtitle}>
-        You've successfully logged in to FocusApp
+        Welcome{user?.email ? `, ${user.email.split("@")[0]}!` : "!"}
       </Text>
 
-      {user && (
-        <View style={styles.userInfo}>
-          <Text style={styles.userDetail}>User ID: {user.id}</Text>
-          <Text style={styles.userDetail}>Email: {user.email}</Text>
-          <Text style={styles.userDetail}>
-            Signed up: {new Date(user.created_at).toLocaleDateString()}
-          </Text>
+      <View style={styles.content}>
+        <FontAwesome name="headphones" size={80} color="#0284c7" />
+        <Text style={styles.appTitle}>FocusApp</Text>
+        <Text style={styles.subtitle}>
+          Create beautiful soundscapes for focus and relaxation
+        </Text>
+        <View style={styles.featuresList}>
+          <Text style={styles.feature}>🎵 Mix multiple sounds</Text>
+          <Text style={styles.feature}>🎛️ Real-time controls</Text>
+          <Text style={styles.feature}>💾 Save your mixes</Text>
+          <Text style={styles.feature}>🎧 Background playback</Text>
         </View>
-      )}
+        <Text style={styles.getStarted}>
+          Go to Library to start creating your perfect sound mix
+        </Text>
+      </View>
     </View>
   );
 }
@@ -30,32 +35,52 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: "#fff",
     padding: 20,
-    alignItems: "center",
-    justifyContent: "center",
   },
   welcomeText: {
     fontSize: 24,
     fontWeight: "bold",
-    marginBottom: 10,
+    marginBottom: 40,
     color: "#0284c7",
+    textAlign: "center",
+  },
+  content: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 20,
+  },
+  appTitle: {
+    fontSize: 32,
+    fontWeight: "800",
+    color: "#1e293b",
+    marginTop: 16,
   },
   subtitle: {
     fontSize: 16,
     color: "#64748b",
     textAlign: "center",
-    marginBottom: 30,
+    maxWidth: 280,
+    lineHeight: 22,
   },
-  userInfo: {
-    backgroundColor: "#f8fafc",
-    padding: 20,
-    borderRadius: 8,
-    marginBottom: 30,
-    width: "100%",
+  featuresList: {
+    marginTop: 20,
+    gap: 12,
+    alignItems: "flex-start",
   },
-  userDetail: {
+  feature: {
+    fontSize: 16,
+    color: "#374151",
+    fontWeight: "500",
+  },
+  getStarted: {
     fontSize: 14,
-    color: "#475569",
-    marginBottom: 5,
+    color: "#0284c7",
+    textAlign: "center",
+    fontWeight: "600",
+    marginTop: 30,
+    paddingHorizontal: 20,
+    lineHeight: 20,
   },
 });

@@ -35,6 +35,7 @@ module.exports = {
       favicon: "./assets/favicon.png",
     },
     plugins: [
+      "expo-asset",
       [
         "@react-native-google-signin/google-signin",
         {
