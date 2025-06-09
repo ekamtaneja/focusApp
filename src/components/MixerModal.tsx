@@ -9,6 +9,7 @@ import {
   Animated,
   Dimensions,
 } from "react-native";
+import { PanGestureHandler, State } from "react-native-gesture-handler";
 import { audioManager, SoundTrack } from "../services/AudioManager";
 import { FontAwesome } from "@expo/vector-icons";
 import Slider from "@react-native-community/slider";
@@ -107,6 +108,48 @@ const MixerModal = ({ visible, onClose }: MixerModalProps) => {
     });
   };
 
+  const gestureState = React.useRef({ isGesturing: false });
+
+  const onGestureEvent = Animated.event(
+    [{ nativeEvent: { translationY: slideAnim } }],
+    {
+      useNativeDriver: true,
+      listener: (event: any) => {
+        const { translationY } = event.nativeEvent;
+        // Only allow downward movement during gesture
+        if (translationY < 0) {
+          slideAnim.setValue(0);
+        }
+      },
+    },
+  );
+
+  const onHandlerStateChange = (event: any) => {
+    const { translationY, velocityY, state } = event.nativeEvent;
+
+    if (state === State.BEGAN) {
+      gestureState.current.isGesturing = true;
+    } else if (state === State.END || state === State.CANCELLED) {
+      gestureState.current.isGesturing = false;
+
+      // Determine if we should close or snap back
+      const shouldClose = translationY > 100 || velocityY > 800;
+
+      if (shouldClose) {
+        // Close the modal
+        handleClose();
+      } else {
+        // Snap back to original position
+        Animated.spring(slideAnim, {
+          toValue: 0,
+          useNativeDriver: true,
+          tension: 80,
+          friction: 12,
+        }).start();
+      }
+    }
+  };
+
   const handleVolumeChange = async (trackId: string, volume: number) => {
     await audioManager.setTrackVolume(trackId, volume);
   };
@@ -142,16 +185,28 @@ const MixerModal = ({ visible, onClose }: MixerModalProps) => {
             },
           ]}
         >
-          {/* Handle bar */}
-          <View style={styles.handleBar} />
+          {/* Swipeable Header Area */}
+          <PanGestureHandler
+            onGestureEvent={onGestureEvent}
+            onHandlerStateChange={onHandlerStateChange}
+            maxPointers={1}
+          >
+            <Animated.View style={styles.headerContainer}>
+              {/* Handle bar */}
+              <View style={styles.handleBar} />
 
-          {/* Header */}
-          <View style={styles.header}>
-            <Text style={styles.title}>Sound Mixer</Text>
-            <TouchableOpacity style={styles.closeButton} onPress={handleClose}>
-              <FontAwesome name="times" size={20} color="#64748b" />
-            </TouchableOpacity>
-          </View>
+              {/* Header */}
+              <View style={styles.header}>
+                <Text style={styles.title}>Sound Mixer</Text>
+                <TouchableOpacity
+                  style={styles.closeButton}
+                  onPress={handleClose}
+                >
+                  <FontAwesome name="times" size={20} color="#64748b" />
+                </TouchableOpacity>
+              </View>
+            </Animated.View>
+          </PanGestureHandler>
 
           {/* Content */}
           <View style={styles.content}>
@@ -259,6 +314,9 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 20,
     maxHeight: SCREEN_HEIGHT * 0.8,
     minHeight: SCREEN_HEIGHT * 0.4,
+  },
+  headerContainer: {
+    // Container for the swipeable header area
   },
   handleBar: {
     width: 40,
