@@ -6,6 +6,7 @@ import {
   TextInput,
   Alert,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import React, { useState, useEffect } from "react";
 import { supabase } from "../../lib/supabase";
 import { useNavigation } from "@react-navigation/native";
@@ -138,7 +139,7 @@ const SignupScreen = () => {
   }
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container}>
       <View style={styles.formContainer}>
         <TouchableOpacity
           onPress={() => navigation.goBack()}
@@ -149,57 +150,56 @@ const SignupScreen = () => {
             <Text style={styles.backText}>Back</Text>
           </View>
         </TouchableOpacity>
-          <Text style={styles.title}>Create Account</Text>
+        <Text style={styles.title}>Create Account</Text>
 
-          <TextInput
-            style={styles.input}
-            placeholder="Email"
-            value={email}
-            onChangeText={setEmail}
-            autoCapitalize="none"
-          />
-          <TextInput
-            style={styles.input}
-            placeholder="Password"
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-          />
+        <TextInput
+          style={styles.input}
+          placeholder="Email"
+          value={email}
+          onChangeText={setEmail}
+          autoCapitalize="none"
+        />
+        <TextInput
+          style={styles.input}
+          placeholder="Password"
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry
+        />
 
-          <TouchableOpacity
-            style={styles.button}
-            onPress={signUpWithEmail}
-            disabled={loading}
-          >
-            <Text style={styles.buttonText}>
-              {loading ? "Creating Account..." : "Sign Up"}
-            </Text>
-          </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.button}
+          onPress={signUpWithEmail}
+          disabled={loading}
+        >
+          <Text style={styles.buttonText}>
+            {loading ? "Creating Account..." : "Sign Up"}
+          </Text>
+        </TouchableOpacity>
 
-          <View style={styles.divider}>
-            <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>or</Text>
-            <View style={styles.dividerLine} />
-          </View>
-
-          <View style={styles.googleButtonContainer}>
-            <GoogleSigninButton
-              size={GoogleSigninButton.Size.Wide}
-              color={GoogleSigninButton.Color.Dark}
-              onPress={signUpWithGoogle}
-            />
-          </View>
-
-          <TouchableOpacity style={styles.button} onPress={signUpWithApple}>
-            <Text style={styles.buttonText}>Sign up with Apple</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity onPress={() => navigation.navigate("Login")}>
-            <Text style={styles.link}>Already have an account? Sign in</Text>
-          </TouchableOpacity>
+        <View style={styles.divider}>
+          <View style={styles.dividerLine} />
+          <Text style={styles.dividerText}>or</Text>
+          <View style={styles.dividerLine} />
         </View>
+
+        <View style={styles.googleButtonContainer}>
+          <GoogleSigninButton
+            size={GoogleSigninButton.Size.Wide}
+            color={GoogleSigninButton.Color.Dark}
+            onPress={signUpWithGoogle}
+          />
+        </View>
+
+        <TouchableOpacity style={styles.button} onPress={signUpWithApple}>
+          <Text style={styles.buttonText}>Sign up with Apple</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity onPress={() => navigation.navigate("Login")}>
+          <Text style={styles.link}>Already have an account? Sign in</Text>
+        </TouchableOpacity>
       </View>
-    </View>
+    </SafeAreaView>
   );
 };
 
@@ -264,11 +264,11 @@ const styles = StyleSheet.create({
     marginVertical: 10,
   },
   backButton: {
-    position: "absolute",
-    top: 40,
-    left: 0,
-    zIndex: 1,
-    padding: 8,
+    marginTop: 10,
+    marginLeft: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 4,
+    alignSelf: "flex-start",
   },
   backContainer: {
     flexDirection: "row",

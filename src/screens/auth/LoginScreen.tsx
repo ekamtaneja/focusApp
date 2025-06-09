@@ -6,6 +6,7 @@ import {
   TextInput,
   Alert,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import React, { useState, useEffect } from "react";
 import { supabase } from "../../lib/supabase";
 import { useNavigation } from "@react-navigation/native";
@@ -171,7 +172,7 @@ const LoginScreen = () => {
   }
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container}>
       <TouchableOpacity
         onPress={() => navigation.goBack()}
         style={styles.backButton}
@@ -181,70 +182,69 @@ const LoginScreen = () => {
           <Text style={styles.backText}>Back</Text>
         </View>
       </TouchableOpacity>
-        <View style={styles.formContainer}>
-          <Text style={styles.title}>Welcome Back</Text>
+      <View style={styles.formContainer}>
+        <Text style={styles.title}>Welcome Back</Text>
 
-          {/* Debug Network Button */}
-          <TouchableOpacity
-            style={[styles.button, { backgroundColor: "#10B981" }]}
-            onPress={() => {
-              testNetworkConnectivity();
-              testSupabaseConnection();
-            }}
-          >
-            <Text style={styles.buttonText}>🔍 Test Network Connection</Text>
-          </TouchableOpacity>
+        {/* Debug Network Button */}
+        <TouchableOpacity
+          style={[styles.button, { backgroundColor: "#10B981" }]}
+          onPress={() => {
+            testNetworkConnectivity();
+            testSupabaseConnection();
+          }}
+        >
+          <Text style={styles.buttonText}>🔍 Test Network Connection</Text>
+        </TouchableOpacity>
 
-          <TextInput
-            style={styles.input}
-            placeholder="Email"
-            value={email}
-            onChangeText={setEmail}
-            autoCapitalize="none"
-            keyboardType="email-address"
-          />
-          <TextInput
-            style={styles.input}
-            placeholder="Password"
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-          />
+        <TextInput
+          style={styles.input}
+          placeholder="Email"
+          value={email}
+          onChangeText={setEmail}
+          autoCapitalize="none"
+          keyboardType="email-address"
+        />
+        <TextInput
+          style={styles.input}
+          placeholder="Password"
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry
+        />
 
-          <TouchableOpacity
-            style={[styles.button, loading && styles.buttonDisabled]}
-            onPress={signInWithEmail}
-            disabled={loading}
-          >
-            <Text style={styles.buttonText}>
-              {loading ? "Signing in..." : "Sign In"}
-            </Text>
-          </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.button, loading && styles.buttonDisabled]}
+          onPress={signInWithEmail}
+          disabled={loading}
+        >
+          <Text style={styles.buttonText}>
+            {loading ? "Signing in..." : "Sign In"}
+          </Text>
+        </TouchableOpacity>
 
-          <View style={styles.divider}>
-            <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>or</Text>
-            <View style={styles.dividerLine} />
-          </View>
-
-          <View style={styles.googleButtonContainer}>
-            <GoogleSigninButton
-              size={GoogleSigninButton.Size.Wide}
-              color={GoogleSigninButton.Color.Dark}
-              onPress={signInWithGoogle}
-            />
-          </View>
-
-          <TouchableOpacity style={styles.button} onPress={signInWithApple}>
-            <Text style={styles.buttonText}>Sign in with Apple</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity onPress={() => navigation.navigate("Signup")}>
-            <Text style={styles.link}>Don't have an account? Sign up</Text>
-          </TouchableOpacity>
+        <View style={styles.divider}>
+          <View style={styles.dividerLine} />
+          <Text style={styles.dividerText}>or</Text>
+          <View style={styles.dividerLine} />
         </View>
+
+        <View style={styles.googleButtonContainer}>
+          <GoogleSigninButton
+            size={GoogleSigninButton.Size.Wide}
+            color={GoogleSigninButton.Color.Dark}
+            onPress={signInWithGoogle}
+          />
+        </View>
+
+        <TouchableOpacity style={styles.button} onPress={signInWithApple}>
+          <Text style={styles.buttonText}>Sign in with Apple</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity onPress={() => navigation.navigate("Signup")}>
+          <Text style={styles.link}>Don't have an account? Sign up</Text>
+        </TouchableOpacity>
       </View>
-    </View>
+    </SafeAreaView>
   );
 };
 
