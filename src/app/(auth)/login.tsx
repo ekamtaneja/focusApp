@@ -38,9 +38,8 @@ const Login = () => {
 
       if (error) {
         Alert.alert("Error", error.message);
-      } else if (data.user) {
-        router.replace("/(app)/home");
       }
+      // Redux will automatically handle routing when auth state changes
     } catch (error) {
       console.error("Sign in error:", error);
       Alert.alert("Error", "An unexpected error occurred");
@@ -111,19 +110,34 @@ const Login = () => {
       await GoogleSignin.hasPlayServices();
       const userInfo = await GoogleSignin.signIn();
 
-      if (userInfo.data && userInfo.data.idToken) {
+      console.log("📱 Google Sign In Response:", userInfo);
+
+      // Check different possible response structures
+      let idToken = null;
+      if (userInfo.data?.idToken) {
+        idToken = userInfo.data.idToken;
+      } else if ((userInfo as any).idToken) {
+        idToken = (userInfo as any).idToken;
+      }
+
+      if (idToken) {
+        console.log("🔑 ID Token found, signing in to Supabase...");
         const { data, error } = await supabase.auth.signInWithIdToken({
           provider: "google",
-          token: userInfo.data.idToken,
+          token: idToken,
         });
 
-        if (error) throw error;
-
-        if (data.user) {
-          router.replace("/(app)/home");
+        if (error) {
+          console.error("❌ Supabase auth error:", error);
+          throw error;
         }
+
+        console.log("✅ Successfully signed in to Supabase");
+        // Navigate to home page after successful authentication
+        router.replace("/(app)/home");
       } else {
-        throw new Error("No userinfo.data/ID token present!");
+        console.error("❌ No ID token found in response:", userInfo);
+        throw new Error("No ID token present in Google sign-in response!");
       }
     } catch (error: any) {
       console.error("Google Sign In Error:", error);

@@ -1,50 +1,51 @@
 import { Tabs } from "expo-router";
-import { useEffect, useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useRouter } from "expo-router";
 import { supabase } from "../../lib/supabase";
 import { FontAwesome, Ionicons } from "@expo/vector-icons";
-import { TouchableOpacity, Text, StyleSheet, View } from "react-native";
+import {
+  TouchableOpacity,
+  Text,
+  StyleSheet,
+  View,
+  Dimensions,
+} from "react-native";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
+import { useAppDispatch } from "../../store/hooks";
+import { logout } from "../../store/slices/authSlice";
 
 export default function AppLayout() {
   const router = useRouter();
+  const dispatch = useAppDispatch();
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
-  // Move handleLogout outside useEffect and memoize it
   const handleLogout = useCallback(async () => {
     try {
+      setIsLoggingOut(true);
+
       // Sign out from Google if signed in with Google
       const userInfo = await GoogleSignin.getCurrentUser();
       if (userInfo) {
         await GoogleSignin.signOut();
       }
-      
+
       // Sign out from Supabase
-      await supabase.auth.signOut();
+      const { error } = await supabase.auth.signOut();
+      if (error) {
+        console.error("Supabase logout error:", error);
+        setIsLoggingOut(false);
+      } else {
+        // Update Redux state
+        dispatch(logout());
+
+        // Navigate immediately with parameter to trigger slide-in animation
+        router.replace("/(auth)/homepage?slideIn=fromRight");
+      }
     } catch (error) {
       console.error("Error signing out:", error);
+      setIsLoggingOut(false);
     }
-  }, []);
-
-  useEffect(() => {
-    // Initial session check
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (!session) {
-        router.replace("/(auth)/login");
-      }
-    });
-
-    // Subscribe to auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_OUT') {
-        router.replace("/(auth)/login");
-      }
-    });
-
-    // Cleanup subscription
-    return () => {
-      subscription.unsubscribe();
-    };
-  }, [router]);
+  }, [dispatch, router]);
 
   return (
     <Tabs
@@ -56,13 +57,16 @@ export default function AppLayout() {
         },
         headerTintColor: "#fff",
         headerLeft: () => (
-          <TouchableOpacity 
-            onPress={handleLogout} 
+          <TouchableOpacity
+            onPress={handleLogout}
             style={styles.logoutButton}
+            disabled={isLoggingOut}
           >
             <View style={styles.logoutContainer}>
               <Ionicons name="chevron-back" size={24} color="white" />
-              <Text style={styles.logoutText}>Logout</Text>
+              <Text style={styles.logoutText}>
+                {isLoggingOut ? "Logging out..." : "Logout"}
+              </Text>
             </View>
           </TouchableOpacity>
         ),
@@ -115,13 +119,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   logoutContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 8,
   },
   logoutText: {
-    color: 'white',
+    color: "white",
     fontSize: 16,
-    fontWeight: '500',
+    fontWeight: "500",
   },
 });

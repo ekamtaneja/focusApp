@@ -77,19 +77,34 @@ const Signup = () => {
       await GoogleSignin.hasPlayServices();
       const userInfo = await GoogleSignin.signIn();
 
-      if (userInfo.data && userInfo.data.idToken) {
+      console.log("📱 Google Sign Up Response:", userInfo);
+
+      // Check different possible response structures
+      let idToken = null;
+      if (userInfo.data?.idToken) {
+        idToken = userInfo.data.idToken;
+      } else if ((userInfo as any).idToken) {
+        idToken = (userInfo as any).idToken;
+      }
+
+      if (idToken) {
+        console.log("🔑 ID Token found, signing up to Supabase...");
         const { data, error } = await supabase.auth.signInWithIdToken({
           provider: "google",
-          token: userInfo.data.idToken,
+          token: idToken,
         });
 
-        if (error) throw error;
-
-        if (data.user) {
-          router.replace("/(app)/home");
+        if (error) {
+          console.error("❌ Supabase auth error:", error);
+          throw error;
         }
+
+        console.log("✅ Successfully signed up to Supabase");
+        // Navigate to home page after successful authentication
+        router.replace("/(app)/home");
       } else {
-        throw new Error("No userinfo.data/ID token present!");
+        console.error("❌ No ID token found in response:", userInfo);
+        throw new Error("No ID token present in Google sign-up response!");
       }
     } catch (error: any) {
       console.error("Google Sign In Error:", error);
@@ -127,13 +142,13 @@ const Signup = () => {
       <View style={styles.container}>
         <View style={styles.formContainer}>
           <TouchableOpacity
-              onPress={() => router.replace("/(auth)/homepage")}
-              style={styles.backButton}
-            >
-              <View style={styles.backContainer}>
-                <Ionicons name="chevron-back" size={24} color="blue" />
-              </View>
-            </TouchableOpacity>
+            onPress={() => router.replace("/(auth)/homepage")}
+            style={styles.backButton}
+          >
+            <View style={styles.backContainer}>
+              <Ionicons name="chevron-back" size={24} color="blue" />
+            </View>
+          </TouchableOpacity>
           <Text style={styles.title}>Create Account</Text>
 
           <TextInput

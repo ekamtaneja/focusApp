@@ -1,83 +1,127 @@
-import { StyleSheet, Text, View, TouchableOpacity } from 'react-native'
-import React from 'react'
-import { useRouter } from 'expo-router'
+import {
+  StyleSheet,
+  Text,
+  View,
+  TouchableOpacity,
+  Dimensions,
+} from "react-native";
+import React, { useEffect } from "react";
+import { useRouter, useLocalSearchParams } from "expo-router";
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+} from "react-native-reanimated";
+
+const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
 const Homepage = () => {
-  const router = useRouter()
+  const router = useRouter();
+  const params = useLocalSearchParams();
+  const translateX = useSharedValue(0);
+
+  useEffect(() => {
+    // If coming from logout, start off-screen to the left and slide in
+    if (params.slideIn === "fromRight") {
+      // Start off-screen immediately
+      translateX.value = -SCREEN_WIDTH;
+      // Small delay to ensure the screen is positioned before animation
+      setTimeout(() => {
+        translateX.value = withTiming(0, {
+          duration: 100,
+        });
+      }, 50);
+    }
+  }, [params.slideIn, translateX]);
+
+  const animatedStyle = useAnimatedStyle(() => {
+    return {
+      transform: [{ translateX: translateX.value }],
+    };
+  });
 
   return (
-    <View style={styles.container}>
+    <Animated.View style={[styles.container, animatedStyle]}>
       <View style={styles.content}>
         <Text style={styles.title}>Welcome to FocusApp</Text>
-        <Text style={styles.subtitle}>Get started by creating an account or signing in</Text>
+        <Text style={styles.subtitle}>
+          Get started by creating an account or signing in
+        </Text>
 
         <View style={styles.buttonContainer}>
-          <TouchableOpacity 
-            style={[styles.button, styles.primaryButton]} 
-            onPress={() => router.push('/(auth)/signup')}
+          <TouchableOpacity
+            style={[styles.button, styles.primaryButton]}
+            onPress={() => router.push("/(auth)/signup")}
           >
             <Text style={styles.buttonText}>Create Account</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity 
+          <TouchableOpacity
             style={[styles.button, styles.secondaryButton]}
-            onPress={() => router.push('/(auth)/login')}
+            onPress={() => router.push("/(auth)/login")}
           >
-            <Text style={[styles.buttonText, styles.secondaryButtonText]}>Sign In</Text>
+            <Text style={[styles.buttonText, styles.secondaryButtonText]}>
+              Sign In
+            </Text>
           </TouchableOpacity>
         </View>
       </View>
-    </View>
-  )
-}
+    </Animated.View>
+  );
+};
+
+export default Homepage;
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: "#f8fafc",
   },
   content: {
     flex: 1,
-    justifyContent: 'center',
-    padding: 20,
-    gap: 20,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 24,
+    paddingVertical: 48,
   },
   title: {
     fontSize: 32,
-    fontWeight: 'bold',
-    textAlign: 'center',
-    color: '#0284c7',
+    fontWeight: "bold",
+    color: "#1e293b",
+    textAlign: "center",
+    marginBottom: 16,
   },
   subtitle: {
-    fontSize: 16,
-    textAlign: 'center',
-    color: '#64748b',
-    marginBottom: 20,
+    fontSize: 18,
+    color: "#64748b",
+    textAlign: "center",
+    marginBottom: 48,
+    lineHeight: 24,
   },
   buttonContainer: {
-    gap: 15,
+    width: "100%",
+    gap: 16,
   },
   button: {
-    padding: 15,
-    borderRadius: 8,
-    alignItems: 'center',
+    paddingVertical: 16,
+    paddingHorizontal: 24,
+    borderRadius: 12,
+    alignItems: "center",
   },
   primaryButton: {
-    backgroundColor: '#0284c7',
+    backgroundColor: "#0284c7",
   },
   secondaryButton: {
-    backgroundColor: 'white',
-    borderWidth: 1,
-    borderColor: '#0284c7',
+    backgroundColor: "transparent",
+    borderWidth: 2,
+    borderColor: "#0284c7",
   },
   buttonText: {
     fontSize: 16,
-    fontWeight: '600',
-    color: 'white',
+    fontWeight: "600",
+    color: "white",
   },
   secondaryButtonText: {
-    color: '#0284c7',
+    color: "#0284c7",
   },
-})
-
-export default Homepage
+});
