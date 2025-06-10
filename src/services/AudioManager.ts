@@ -1,10 +1,4 @@
-import TrackPlayer, {
-  Capability,
-  State,
-  Event,
-  AppKilledPlaybackBehavior,
-  Track,
-} from "react-native-track-player";
+import { Audio, InterruptionModeIOS, InterruptionModeAndroid } from "expo-av";
 
 export interface SoundTrack {
   id: string;
@@ -33,6 +27,7 @@ type AudioManagerListener = () => void;
 
 class AudioManager {
   private activeTracks: Map<string, SoundTrack> = new Map();
+  private soundInstances: Map<string, Audio.Sound> = new Map();
   private isInitialized = false;
   private listeners: Set<AudioManagerListener> = new Set();
 
@@ -53,25 +48,15 @@ class AudioManager {
     if (this.isInitialized) return;
 
     try {
-      await TrackPlayer.setupPlayer();
-
-      await TrackPlayer.updateOptions({
-        android: {
-          appKilledPlaybackBehavior:
-            AppKilledPlaybackBehavior.StopPlaybackAndRemoveNotification,
-        },
-        capabilities: [
-          Capability.Play,
-          Capability.Pause,
-          Capability.Stop,
-          Capability.SeekTo,
-        ],
-        compactCapabilities: [
-          Capability.Play,
-          Capability.Pause,
-          Capability.Stop,
-        ],
-        progressUpdateEventInterval: 1,
+      // Set audio mode for mixing multiple sounds
+      await Audio.setAudioModeAsync({
+        allowsRecordingIOS: false,
+        interruptionModeIOS: InterruptionModeIOS.DoNotMix,
+        playsInSilentModeIOS: true,
+        shouldDuckAndroid: false,
+        interruptionModeAndroid: InterruptionModeAndroid.DoNotMix,
+        playThroughEarpieceAndroid: false,
+        staysActiveInBackground: true,
       });
 
       this.isInitialized = true;
@@ -85,17 +70,19 @@ class AudioManager {
     try {
       if (!this.isInitialized) await this.initialize();
 
-      // Convert local asset to track format
-      const trackToAdd: Track = {
-        id: track.id,
-        url: track.url,
-        title: track.title,
-        artist: track.category,
-        duration: 0, // Will be auto-detected
-      };
+      // Create new Audio.Sound instance
+      const { sound } = await Audio.Sound.createAsync(
+        { uri: track.url },
+        {
+          shouldPlay: false,
+          isLooping: true,
+          volume: track.volume,
+        },
+      );
 
-      await TrackPlayer.add(trackToAdd);
+      // Store both track data and sound instance
       this.activeTracks.set(track.id, { ...track, isPlaying: false });
+      this.soundInstances.set(track.id, sound);
 
       console.log(`🎵 Added track: ${track.title}`);
     } catch (error) {
@@ -106,9 +93,11 @@ class AudioManager {
   async playTrack(trackId: string): Promise<void> {
     try {
       const track = this.activeTracks.get(trackId);
-      if (!track) return;
+      const sound = this.soundInstances.get(trackId);
 
-      await TrackPlayer.play();
+      if (!track || !sound) return;
+
+      await sound.playAsync();
 
       // Update local state
       track.isPlaying = true;
@@ -124,9 +113,11 @@ class AudioManager {
   async pauseTrack(trackId: string): Promise<void> {
     try {
       const track = this.activeTracks.get(trackId);
-      if (!track) return;
+      const sound = this.soundInstances.get(trackId);
 
-      await TrackPlayer.pause();
+      if (!track || !sound) return;
+
+      await sound.pauseAsync();
 
       // Update local state
       track.isPlaying = false;
@@ -142,15 +133,16 @@ class AudioManager {
   async setTrackVolume(trackId: string, volume: number): Promise<void> {
     try {
       const track = this.activeTracks.get(trackId);
-      if (!track) return;
+      const sound = this.soundInstances.get(trackId);
 
-      await TrackPlayer.setVolume(Math.max(0, Math.min(1, volume)));
+      if (!track || !sound) return;
+
+      await sound.setVolumeAsync(Math.max(0, Math.min(1, volume)));
 
       // Update local state
       track.volume = volume;
       this.activeTracks.set(trackId, track);
 
-      // Removed verbose volume logging to keep terminal clean
       this.notifyListeners();
     } catch (error) {
       console.error(`❌ Failed to set volume for track ${trackId}:`, error);
@@ -178,26 +170,22 @@ class AudioManager {
   async removeTrack(trackId: string): Promise<void> {
     try {
       const track = this.activeTracks.get(trackId);
+      const sound = this.soundInstances.get(trackId);
+
       if (!track) return;
 
-      // First stop the track if it's playing
-      if (track.isPlaying) {
-        await TrackPlayer.pause();
-      }
-
-      // Remove from TrackPlayer queue - need to find the index first
-      try {
-        const queue = await TrackPlayer.getQueue();
-        const trackIndex = queue.findIndex((t) => t.id === trackId);
-        if (trackIndex !== -1) {
-          await TrackPlayer.remove(trackIndex);
+      // Stop and unload the sound if it exists
+      if (sound) {
+        try {
+          await sound.stopAsync();
+          await sound.unloadAsync();
+        } catch (soundError) {
+          console.warn(`⚠️ Failed to stop/unload sound: ${soundError}`);
         }
-      } catch (removeError) {
-        // If removal fails, just log it but continue with local cleanup
-        console.warn(`⚠️ Failed to remove track from queue: ${removeError}`);
+        this.soundInstances.delete(trackId);
       }
 
-      // Always remove from local state
+      // Remove from local state
       this.activeTracks.delete(trackId);
       console.log(`🗑️ Removed track: ${track.title}`);
       this.notifyListeners();
@@ -208,19 +196,18 @@ class AudioManager {
 
   async stopAll(): Promise<void> {
     try {
-      await TrackPlayer.stop();
-
-      // Clear all tracks from TrackPlayer
-      try {
-        await TrackPlayer.reset();
-      } catch (resetError) {
-        console.warn(`⚠️ Failed to reset TrackPlayer: ${resetError}`);
+      // Stop all sound instances
+      for (const [trackId, sound] of this.soundInstances) {
+        try {
+          await sound.stopAsync();
+          await sound.unloadAsync();
+        } catch (soundError) {
+          console.warn(`⚠️ Failed to stop sound ${trackId}: ${soundError}`);
+        }
       }
 
-      // Update all local states to not playing and clear the map
-      for (const [id, track] of this.activeTracks) {
-        track.isPlaying = false;
-      }
+      // Clear all maps
+      this.soundInstances.clear();
       this.activeTracks.clear();
 
       console.log("⏹️ Stopped all tracks");
@@ -251,8 +238,6 @@ class AudioManager {
   async loadMix(mix: Mix): Promise<void> {
     // Clear current tracks
     await this.stopAll();
-    await TrackPlayer.reset();
-    this.activeTracks.clear();
 
     // Load mix tracks
     for (const track of mix.tracks) {

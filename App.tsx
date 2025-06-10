@@ -2,14 +2,12 @@ import React, { useEffect } from "react";
 import { AppRegistry } from "react-native";
 import { NavigationContainer } from "@react-navigation/native";
 import { Provider } from "react-redux";
-import TrackPlayer from "react-native-track-player";
 import { store } from "./src/store/store";
 import RootNavigator from "./src/navigation/RootNavigator";
 import { supabase } from "./src/lib/supabase";
 import { useAppDispatch } from "./src/store/hooks";
 import { setAuth, logout, setLoading } from "./src/store/slices/authSlice";
 import { audioManager } from "./src/services/AudioManager";
-import TrackPlayerService from "./src/services/TrackPlayerService";
 import "react-native-gesture-handler";
 
 function AppContent() {
@@ -59,9 +57,6 @@ export default function App() {
     </Provider>
   );
 }
-
-// Register TrackPlayer service
-TrackPlayer.registerPlaybackService(() => TrackPlayerService);
 
 // Register the main component
 AppRegistry.registerComponent("main", () => App);

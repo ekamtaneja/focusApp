@@ -62,7 +62,8 @@ const MixerModal = ({ visible, onClose }: MixerModalProps) => {
           useNativeDriver: true,
         }),
       ]).start();
-    } else {
+    } else if (!visible && isVisible) {
+      // Only handle close if we're actually closing (not initial false state)
       // Parallel animations for close
       Animated.parallel([
         // Slide down animation - less springy
@@ -83,17 +84,16 @@ const MixerModal = ({ visible, onClose }: MixerModalProps) => {
         setIsVisible(false);
       });
     }
-  }, [visible]);
+  }, [visible, isVisible]);
 
   const handleClose = () => {
-    // Start close animations
+    // Use faster timing animation for better UX
     Animated.parallel([
-      // Slide down animation
-      Animated.spring(slideAnim, {
+      // Use timing instead of spring for predictable duration
+      Animated.timing(slideAnim, {
         toValue: SCREEN_HEIGHT,
+        duration: 300,
         useNativeDriver: true,
-        tension: 80,
-        friction: 12,
       }),
       // Quick fade out background
       Animated.timing(fadeAnim, {
@@ -139,12 +139,11 @@ const MixerModal = ({ visible, onClose }: MixerModalProps) => {
         // Close the modal
         handleClose();
       } else {
-        // Snap back to original position
-        Animated.spring(slideAnim, {
+        // Snap back to original position with faster timing
+        Animated.timing(slideAnim, {
           toValue: 0,
+          duration: 200,
           useNativeDriver: true,
-          tension: 80,
-          friction: 12,
         }).start();
       }
     }
