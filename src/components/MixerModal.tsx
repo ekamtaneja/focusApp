@@ -180,6 +180,12 @@ const MixerModal = ({ visible, onClose }: MixerModalProps) => {
                             {track.category}
                           </Text>
                         </View>
+                        <TouchableOpacity
+                          style={styles.trackStopButton}
+                          onPress={() => handleStopTrack(track.id)}
+                        >
+                          <FontAwesome name="stop" size={12} color="#ef4444" />
+                        </TouchableOpacity>
                       </View>
 
                       {/* Volume Control */}
@@ -429,6 +435,13 @@ const styles = StyleSheet.create({
     color: "white",
     fontWeight: "600",
     fontSize: 16,
+  },
+  trackStopButton: {
+    padding: 6,
+    borderRadius: 8,
+    backgroundColor: "#fee2e2",
+    borderWidth: 1,
+    borderColor: "#fecaca",
   },
 });
 
