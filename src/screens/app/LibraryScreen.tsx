@@ -193,7 +193,7 @@ const styles = StyleSheet.create({
     color: "#0284c7",
   },
   categoryScroll: {
-    maxHeight: 50,
+    maxHeight: 44,
     marginBottom: 20,
   },
   categoryContainer: {
@@ -202,10 +202,13 @@ const styles = StyleSheet.create({
   },
   categoryButton: {
     paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
+    paddingVertical: 6,
+    borderRadius: 16,
     backgroundColor: "#f1f5f9",
     marginRight: 8,
+    minHeight: 32,
+    justifyContent: "center",
+    alignItems: "center",
   },
   categoryButtonActive: {
     backgroundColor: "#0284c7",
@@ -213,6 +216,8 @@ const styles = StyleSheet.create({
   categoryButtonText: {
     color: "#64748b",
     fontWeight: "600",
+    fontSize: 14,
+    textAlign: "center",
   },
   categoryButtonTextActive: {
     color: "#fff",

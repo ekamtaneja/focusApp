@@ -1,7 +1,13 @@
 import React, { useCallback, useState } from "react";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { FontAwesome, Ionicons } from "@expo/vector-icons";
-import { TouchableOpacity, Text, StyleSheet, View } from "react-native";
+import {
+  TouchableOpacity,
+  Text,
+  StyleSheet,
+  View,
+  ActivityIndicator,
+} from "react-native";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import { useNavigation } from "@react-navigation/native";
 import { StackNavigationProp } from "@react-navigation/stack";
@@ -71,9 +77,9 @@ export default function AppTabs() {
         tabBarActiveTintColor: "#0284c7",
         tabBarInactiveTintColor: "#64748b",
         headerStyle: {
-          backgroundColor: "#0284c7",
+          backgroundColor: "#fff",
         },
-        headerTintColor: "#fff",
+        headerTintColor: "#0284c7",
         headerLeft: () => (
           <TouchableOpacity
             onPress={handleLogout}
@@ -81,10 +87,10 @@ export default function AppTabs() {
             disabled={isLoggingOut}
           >
             <View style={styles.logoutContainer}>
-              <Ionicons name="chevron-back" size={24} color="white" />
-              <Text style={styles.logoutText}>
-                {isLoggingOut ? "Logging out..." : "Logout"}
-              </Text>
+              <Ionicons name="chevron-back" size={24} color="#0284c7" />
+              {isLoggingOut && (
+                <ActivityIndicator size="small" color="#0284c7" />
+              )}
             </View>
           </TouchableOpacity>
         ),
@@ -94,7 +100,7 @@ export default function AppTabs() {
         name="Home"
         component={HomeScreen}
         options={{
-          title: "Home",
+          headerTitle: "",
           tabBarIcon: ({ color, size }) => (
             <FontAwesome name="home" size={size} color={color} />
           ),
@@ -104,7 +110,7 @@ export default function AppTabs() {
         name="Unplug"
         component={UnplugScreen}
         options={{
-          title: "Unplug",
+          headerTitle: "",
           tabBarIcon: ({ color, size }) => (
             <FontAwesome name="moon-o" size={size} color={color} />
           ),
@@ -114,7 +120,7 @@ export default function AppTabs() {
         name="Library"
         component={LibraryScreen}
         options={{
-          title: "Library",
+          headerTitle: "",
           tabBarIcon: ({ color, size }) => (
             <FontAwesome name="book" size={size} color={color} />
           ),
@@ -124,7 +130,7 @@ export default function AppTabs() {
         name="Profile"
         component={ProfileScreen}
         options={{
-          title: "Profile",
+          headerTitle: "",
           tabBarIcon: ({ color, size }) => (
             <FontAwesome name="user" size={size} color={color} />
           ),
@@ -144,10 +150,5 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-  },
-  logoutText: {
-    color: "white",
-    fontSize: 16,
-    fontWeight: "500",
   },
 });
