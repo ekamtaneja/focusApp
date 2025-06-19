@@ -213,21 +213,36 @@ const MixerModal = ({ visible, onClose }: MixerModalProps) => {
       // Only respond to primarily vertical gestures
       if (Math.abs(event.translationY) > Math.abs(event.translationX)) {
         if (translationY < 0) {
-          // Swiping up - expand modal (moves the modal up and increases height)
-          modalTranslateY.value = translationY;
-          const progress = Math.abs(translationY) / (SCREEN_HEIGHT * 0.3);
-          const clampedProgress = Math.min(progress, 1);
-          modalHeight.value = interpolate(
-            clampedProgress,
-            [0, 1],
-            [SCREEN_HEIGHT * 0.5, SCREEN_HEIGHT * 0.8],
-            Extrapolate.CLAMP,
-          );
+          // Swiping up
+          if (isExpanded.value) {
+            // Already expanded - allow stretching beyond normal height
+            const dampedTranslation = translationY * 0.3; // Less movement for stretch effect
+            modalTranslateY.value = -(SCREEN_HEIGHT * 0.3) + dampedTranslation;
+
+            // Stretch height beyond normal expanded size
+            const stretchAmount = Math.abs(dampedTranslation) * 0.5;
+            modalHeight.value = SCREEN_HEIGHT * 0.8 + stretchAmount;
+          } else {
+            // Not expanded - normal expand behavior
+            const dampedTranslation = translationY * 0.5;
+            modalTranslateY.value = dampedTranslation;
+
+            const progress =
+              Math.abs(dampedTranslation) / (SCREEN_HEIGHT * 0.3);
+            const clampedProgress = Math.min(progress, 1);
+            modalHeight.value = interpolate(
+              clampedProgress,
+              [0, 1],
+              [SCREEN_HEIGHT * 0.5, SCREEN_HEIGHT * 0.8],
+              Extrapolate.CLAMP,
+            );
+          }
         } else {
           // Swiping down - handle differently based on current state
           if (isExpanded.value) {
-            // From expanded state - adjust height and translateY to keep bottom anchored
-            const progress = translationY / (SCREEN_HEIGHT * 0.3);
+            // From expanded state - smooth height and translateY adjustment
+            const dampedTranslation = translationY * 0.5; // Even more dampening for down swipes
+            const progress = dampedTranslation / (SCREEN_HEIGHT * 0.3);
             const clampedProgress = Math.min(progress, 1);
 
             // Interpolate height from expanded to compact
@@ -239,7 +254,6 @@ const MixerModal = ({ visible, onClose }: MixerModalProps) => {
             );
 
             // Adjust translateY to keep bottom anchored as height decreases
-            // As height decreases, we need less negative translateY
             modalTranslateY.value = interpolate(
               clampedProgress,
               [0, 1],
@@ -247,8 +261,9 @@ const MixerModal = ({ visible, onClose }: MixerModalProps) => {
               Extrapolate.CLAMP,
             );
           } else {
-            // From compact state - allow modal to move down for dismissal
-            modalTranslateY.value = translationY;
+            // From compact state - smooth movement for dismissal
+            const dampedTranslation = translationY * 0.5; // Dampened movement
+            modalTranslateY.value = Math.max(0, dampedTranslation); // Prevent upward movement
           }
         }
       }
@@ -270,8 +285,21 @@ const MixerModal = ({ visible, onClose }: MixerModalProps) => {
         return;
       }
 
-      if (velocityY > 800) {
-        // Fast downward swipe - close modal
+      if (velocityY > 1200 && !isExpanded.value) {
+        // Very fast downward swipe from compact state - close modal
+        modalTranslateY.value = withTiming(
+          SCREEN_HEIGHT,
+          { duration: 300 },
+          () => {
+            runOnJS(onClose)();
+          },
+        );
+        return;
+      }
+
+      if (velocityY > 1500 && isExpanded.value && translationY > 150) {
+        // Extremely fast downward swipe from expanded state with significant distance - close modal
+        modalHeight.value = withTiming(COMPACT_HEIGHT, { duration: 200 });
         modalTranslateY.value = withTiming(
           SCREEN_HEIGHT,
           { duration: 300 },
@@ -284,10 +312,17 @@ const MixerModal = ({ visible, onClose }: MixerModalProps) => {
 
       // Position-based logic for slower gestures
       if (translationY < -80) {
-        // Swiped up significantly - expand
-        modalHeight.value = withSpring(EXPANDED_HEIGHT);
-        modalTranslateY.value = withSpring(-(SCREEN_HEIGHT * 0.3));
-        isExpanded.value = true;
+        // Swiped up significantly
+        if (isExpanded.value) {
+          // Already expanded - spring back to normal expanded state
+          modalHeight.value = withSpring(EXPANDED_HEIGHT);
+          modalTranslateY.value = withSpring(-(SCREEN_HEIGHT * 0.3));
+        } else {
+          // Not expanded - expand to normal state
+          modalHeight.value = withSpring(EXPANDED_HEIGHT);
+          modalTranslateY.value = withSpring(-(SCREEN_HEIGHT * 0.3));
+          isExpanded.value = true;
+        }
       } else if (translationY > 200 && !isExpanded.value) {
         // Swiped down far from compact state - close modal
         modalTranslateY.value = withTiming(
@@ -297,13 +332,13 @@ const MixerModal = ({ visible, onClose }: MixerModalProps) => {
             runOnJS(onClose)();
           },
         );
-      } else if (translationY > 120 && isExpanded.value) {
-        // From expanded state, swipe down significantly - return to compact
+      } else if (translationY > 50 && isExpanded.value) {
+        // From expanded state, small deliberate swipe down - return to compact
         modalHeight.value = withSpring(COMPACT_HEIGHT);
         modalTranslateY.value = withSpring(0);
         isExpanded.value = false;
-      } else if (translationY > 280 && isExpanded.value) {
-        // From expanded state, swipe down very far - close modal
+      } else if (translationY > 200 && isExpanded.value) {
+        // From expanded state, longer swipe down - close modal
         modalHeight.value = withTiming(COMPACT_HEIGHT, { duration: 200 });
         modalTranslateY.value = withTiming(
           SCREEN_HEIGHT,
@@ -313,8 +348,9 @@ const MixerModal = ({ visible, onClose }: MixerModalProps) => {
           },
         );
       } else {
-        // Small movements - return to current state
+        // Very small movements - return to current state
         if (isExpanded.value) {
+          // Return to normal expanded state (handles stretch-back)
           modalHeight.value = withSpring(EXPANDED_HEIGHT);
           modalTranslateY.value = withSpring(-(SCREEN_HEIGHT * 0.3));
         } else {
