@@ -152,7 +152,6 @@ export default function LibraryScreen() {
                 audioSource={sound.source}
                 title={sound.title}
                 category={sound.category}
-                size={70}
               />
             </View>
           ))}
@@ -222,12 +221,15 @@ const styles = StyleSheet.create({
   grid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    paddingHorizontal: 10,
-    gap: 10,
+    paddingHorizontal: 16,
+    justifyContent: "space-between",
   },
   soundItem: {
-    width: "33.33%",
+    width: "48%",
     aspectRatio: 1,
+    marginBottom: 16,
+    alignItems: "center",
+    justifyContent: "center",
   },
   mixerButton: {
     position: "absolute",
