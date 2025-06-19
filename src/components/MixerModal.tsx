@@ -48,15 +48,29 @@ const SwipeableTrackItem = ({
   const opacity = useSharedValue(1);
   const scale = useSharedValue(1);
 
+  // Create local copy to avoid Reanimated conflicts
+  const trackDisplay = {
+    id: track.id,
+    title: track.title,
+    category: track.category,
+    isPlaying: track.isPlaying,
+    volume: track.volume,
+  };
+
   const gestureHandler = useAnimatedGestureHandler({
     onStart: () => {
-      scale.value = withSpring(0.95);
+      // Don't scale on initial touch - only when actually moving
     },
     onActive: (event) => {
+      // Only scale when there's actual movement
+      if (Math.abs(event.translationX) > 5) {
+        scale.value = withSpring(0.95);
+      }
       translateX.value = event.translationX;
       opacity.value = 1 - Math.abs(event.translationX) / 300;
     },
     onEnd: (event) => {
+      // Always reset scale to normal
       scale.value = withSpring(1);
 
       if (
@@ -67,7 +81,7 @@ const SwipeableTrackItem = ({
         const direction = event.translationX > 0 ? 300 : -300;
         translateX.value = withTiming(direction, { duration: 300 });
         opacity.value = withTiming(0, { duration: 300 }, () => {
-          runOnJS(onRemove)(track.id);
+          runOnJS(onRemove)(trackDisplay.id);
         });
       } else {
         // Spring back to original position
@@ -90,14 +104,29 @@ const SwipeableTrackItem = ({
         {/* Track Info */}
         <View style={styles.trackHeader}>
           <View style={styles.trackInfo}>
-            <Text style={styles.trackTitle}>{track.title}</Text>
-            <Text style={styles.trackCategory}>{track.category}</Text>
+            <Text style={styles.trackTitle}>{trackDisplay.title}</Text>
+            <Text style={styles.trackCategory}>{trackDisplay.category}</Text>
           </View>
           <TouchableOpacity
-            style={styles.trackStopButton}
-            onPress={() => onRemove(track.id)}
+            style={[
+              styles.trackPauseButton,
+              {
+                backgroundColor: trackDisplay.isPlaying ? "#fef3c7" : "#dcfce7",
+              },
+            ]}
+            onPress={() => {
+              if (trackDisplay.isPlaying) {
+                audioManager.pauseTrack(trackDisplay.id);
+              } else {
+                audioManager.playTrack(trackDisplay.id);
+              }
+            }}
           >
-            <FontAwesome name="stop" size={12} color="#ef4444" />
+            <FontAwesome
+              name={trackDisplay.isPlaying ? "pause" : "play"}
+              size={12}
+              color={trackDisplay.isPlaying ? "#f59e0b" : "#10b981"}
+            />
           </TouchableOpacity>
         </View>
 
@@ -110,8 +139,10 @@ const SwipeableTrackItem = ({
               style={styles.volumeSlider}
               minimumValue={0}
               maximumValue={1}
-              value={track.volume}
-              onValueChange={(volume) => onVolumeChange(track.id, volume)}
+              value={trackDisplay.volume}
+              onValueChange={(volume) =>
+                onVolumeChange(trackDisplay.id, volume)
+              }
               minimumTrackTintColor="#3b82f6"
               maximumTrackTintColor="#e2e8f0"
               thumbTintColor="#3b82f6"
@@ -119,7 +150,7 @@ const SwipeableTrackItem = ({
             <FontAwesome name="volume-up" size={14} color="#64748b" />
           </View>
           <Text style={styles.volumeValue}>
-            {Math.round(track.volume * 100)}%
+            {Math.round(trackDisplay.volume * 100)}%
           </Text>
         </View>
       </Reanimated.View>
@@ -205,7 +236,9 @@ const MixerModal = ({ visible, onClose }: MixerModalProps) => {
     await audioManager.stopAll();
   };
 
-  const playingTracks = activeTracks.filter((track) => track.isPlaying);
+  // Show all active tracks, not just playing ones
+  const displayTracks = activeTracks;
+  const playingCount = activeTracks.filter((track) => track.isPlaying).length;
 
   return (
     <Modal
@@ -235,8 +268,9 @@ const MixerModal = ({ visible, onClose }: MixerModalProps) => {
               <View style={styles.headerContent}>
                 <Text style={styles.title}>Sound Mixer</Text>
                 <Text style={styles.subtitle}>
-                  {playingTracks.length} sound
-                  {playingTracks.length !== 1 ? "s" : ""} playing
+                  {playingCount} sound{playingCount !== 1 ? "s" : ""} playing
+                  {displayTracks.length > playingCount &&
+                    `, ${displayTracks.length - playingCount} paused`}
                 </Text>
               </View>
               <View style={styles.headerActions}>
@@ -258,10 +292,10 @@ const MixerModal = ({ visible, onClose }: MixerModalProps) => {
 
             {/* Content */}
             <View style={styles.content}>
-              {playingTracks.length === 0 ? (
+              {displayTracks.length === 0 ? (
                 <View style={styles.emptyState}>
                   <FontAwesome name="music" size={48} color="#94a3b8" />
-                  <Text style={styles.emptyStateTitle}>No sounds playing</Text>
+                  <Text style={styles.emptyStateTitle}>No sounds loaded</Text>
                   <Text style={styles.emptyStateSubtitle}>
                     Start playing sounds from the library to see them here
                   </Text>
@@ -274,7 +308,7 @@ const MixerModal = ({ visible, onClose }: MixerModalProps) => {
                     showsVerticalScrollIndicator={false}
                     contentContainerStyle={styles.tracksContent}
                   >
-                    {playingTracks.slice(0, 3).map((track: SoundTrack) => (
+                    {displayTracks.slice(0, 3).map((track: SoundTrack) => (
                       <SwipeableTrackItem
                         key={track.id}
                         track={track}
@@ -283,14 +317,14 @@ const MixerModal = ({ visible, onClose }: MixerModalProps) => {
                       />
                     ))}
 
-                    {playingTracks.length > 3 && (
+                    {displayTracks.length > 3 && (
                       <View style={styles.moreTracksIndicator}>
                         <Text style={styles.moreTracksText}>
-                          +{playingTracks.length - 3} more sound
-                          {playingTracks.length - 3 !== 1 ? "s" : ""} playing
+                          +{displayTracks.length - 3} more track
+                          {displayTracks.length - 3 !== 1 ? "s" : ""} loaded
                         </Text>
                         <Text style={styles.moreTracksSubtext}>
-                          Stop some sounds to see more controls
+                          Remove some tracks to see more controls
                         </Text>
                       </View>
                     )}
@@ -506,12 +540,11 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     fontSize: 16,
   },
-  trackStopButton: {
+  trackPauseButton: {
     padding: 6,
     borderRadius: 8,
-    backgroundColor: "#fee2e2",
     borderWidth: 1,
-    borderColor: "#fecaca",
+    borderColor: "transparent",
   },
 });
 
