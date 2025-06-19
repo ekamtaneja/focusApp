@@ -21,6 +21,8 @@ import Reanimated, {
   withSpring,
   withTiming,
   runOnJS,
+  interpolate,
+  Extrapolate,
 } from "react-native-reanimated";
 import { audioManager, SoundTrack } from "../services/AudioManager";
 import { FontAwesome } from "@expo/vector-icons";
@@ -62,20 +64,31 @@ const SwipeableTrackItem = ({
       // Don't scale on initial touch - only when actually moving
     },
     onActive: (event) => {
-      // Only scale when there's actual movement
-      if (Math.abs(event.translationX) > 5) {
-        scale.value = withSpring(0.95);
+      // Check if this is primarily a horizontal gesture
+      const isHorizontalGesture =
+        Math.abs(event.translationX) > Math.abs(event.translationY) * 1.5;
+
+      // Only respond to horizontal gestures that have moved enough
+      if (isHorizontalGesture && Math.abs(event.translationX) > 10) {
+        // Only scale when there's actual horizontal movement
+        if (Math.abs(event.translationX) > 5) {
+          scale.value = withSpring(0.95);
+        }
+        translateX.value = event.translationX;
+        opacity.value = 1 - Math.abs(event.translationX) / 300;
       }
-      translateX.value = event.translationX;
-      opacity.value = 1 - Math.abs(event.translationX) / 300;
     },
     onEnd: (event) => {
       // Always reset scale to normal
       scale.value = withSpring(1);
 
+      // Check if this was primarily a horizontal gesture
+      const isHorizontalGesture =
+        Math.abs(event.translationX) > Math.abs(event.translationY) * 1.5;
+
       if (
-        Math.abs(event.translationX) > 150 ||
-        Math.abs(event.velocityX) > 500
+        isHorizontalGesture &&
+        (Math.abs(event.translationX) > 150 || Math.abs(event.velocityX) > 500)
       ) {
         // Swipe threshold reached - remove the track
         const direction = event.translationX > 0 ? 300 : -300;
@@ -89,6 +102,18 @@ const SwipeableTrackItem = ({
         opacity.value = withSpring(1);
       }
     },
+    onFail: () => {
+      // Reset to original position when gesture fails (e.g., due to vertical movement)
+      scale.value = withSpring(1);
+      translateX.value = withSpring(0);
+      opacity.value = withSpring(1);
+    },
+    onCancel: () => {
+      // Reset to original position when gesture is cancelled
+      scale.value = withSpring(1);
+      translateX.value = withSpring(0);
+      opacity.value = withSpring(1);
+    },
   });
 
   const animatedStyle = useAnimatedStyle(() => {
@@ -99,7 +124,12 @@ const SwipeableTrackItem = ({
   });
 
   return (
-    <PanGestureHandler onGestureEvent={gestureHandler}>
+    <PanGestureHandler
+      onGestureEvent={gestureHandler}
+      activeOffsetX={[-15, 15]}
+      failOffsetY={[-20, 20]}
+      shouldCancelWhenOutside={true}
+    >
       <Reanimated.View style={[styles.trackMixer, animatedStyle]}>
         {/* Track Info */}
         <View style={styles.trackHeader}>
@@ -132,7 +162,6 @@ const SwipeableTrackItem = ({
 
         {/* Volume Control */}
         <View style={styles.volumeSection}>
-          <Text style={styles.volumeLabel}>Volume</Text>
           <View style={styles.volumeControl}>
             <FontAwesome name="volume-down" size={14} color="#64748b" />
             <Slider
@@ -148,10 +177,10 @@ const SwipeableTrackItem = ({
               thumbTintColor="#3b82f6"
             />
             <FontAwesome name="volume-up" size={14} color="#64748b" />
+            <Text style={styles.volumeValue}>
+              {Math.round(trackDisplay.volume * 100)}%
+            </Text>
           </View>
-          <Text style={styles.volumeValue}>
-            {Math.round(trackDisplay.volume * 100)}%
-          </Text>
         </View>
       </Reanimated.View>
     </PanGestureHandler>
@@ -164,7 +193,155 @@ const MixerModal = ({ visible, onClose }: MixerModalProps) => {
 
   // Simple animation values for show/hide
   const fadeAnim = React.useRef(new Animated.Value(0)).current;
-  const slideAnim = React.useRef(new Animated.Value(SCREEN_HEIGHT)).current;
+  const slideAnim = React.useRef(
+    new Animated.Value(SCREEN_HEIGHT * 0.5),
+  ).current;
+
+  // Modal swipe gesture values
+  const modalTranslateY = useSharedValue(0);
+  const modalHeight = useSharedValue(SCREEN_HEIGHT * 0.5);
+  const isExpanded = useSharedValue(false);
+
+  // Modal gesture handler with three-state system
+  const modalGestureHandler = useAnimatedGestureHandler({
+    onStart: () => {
+      // Store the initial state
+    },
+    onActive: (event) => {
+      const { translationY } = event;
+
+      // Only respond to primarily vertical gestures
+      if (Math.abs(event.translationY) > Math.abs(event.translationX)) {
+        if (translationY < 0) {
+          // Swiping up - expand modal (moves the modal up and increases height)
+          modalTranslateY.value = translationY;
+          const progress = Math.abs(translationY) / (SCREEN_HEIGHT * 0.3);
+          const clampedProgress = Math.min(progress, 1);
+          modalHeight.value = interpolate(
+            clampedProgress,
+            [0, 1],
+            [SCREEN_HEIGHT * 0.5, SCREEN_HEIGHT * 0.8],
+            Extrapolate.CLAMP,
+          );
+        } else {
+          // Swiping down - handle differently based on current state
+          if (isExpanded.value) {
+            // From expanded state - adjust height and translateY to keep bottom anchored
+            const progress = translationY / (SCREEN_HEIGHT * 0.3);
+            const clampedProgress = Math.min(progress, 1);
+
+            // Interpolate height from expanded to compact
+            modalHeight.value = interpolate(
+              clampedProgress,
+              [0, 1],
+              [SCREEN_HEIGHT * 0.8, SCREEN_HEIGHT * 0.5],
+              Extrapolate.CLAMP,
+            );
+
+            // Adjust translateY to keep bottom anchored as height decreases
+            // As height decreases, we need less negative translateY
+            modalTranslateY.value = interpolate(
+              clampedProgress,
+              [0, 1],
+              [-(SCREEN_HEIGHT * 0.3), 0],
+              Extrapolate.CLAMP,
+            );
+          } else {
+            // From compact state - allow modal to move down for dismissal
+            modalTranslateY.value = translationY;
+          }
+        }
+      }
+    },
+    onEnd: (event) => {
+      const { translationY, velocityY } = event;
+
+      // Define state thresholds
+      const COMPACT_HEIGHT = SCREEN_HEIGHT * 0.5;
+      const EXPANDED_HEIGHT = SCREEN_HEIGHT * 0.8;
+      const currentHeight = modalHeight.value;
+
+      // Fast velocity overrides position-based logic
+      if (velocityY < -800) {
+        // Fast upward swipe - expand
+        modalHeight.value = withSpring(EXPANDED_HEIGHT);
+        modalTranslateY.value = withSpring(-(SCREEN_HEIGHT * 0.3));
+        isExpanded.value = true;
+        return;
+      }
+
+      if (velocityY > 800) {
+        // Fast downward swipe - close modal
+        modalTranslateY.value = withTiming(
+          SCREEN_HEIGHT,
+          { duration: 300 },
+          () => {
+            runOnJS(onClose)();
+          },
+        );
+        return;
+      }
+
+      // Position-based logic for slower gestures
+      if (translationY < -80) {
+        // Swiped up significantly - expand
+        modalHeight.value = withSpring(EXPANDED_HEIGHT);
+        modalTranslateY.value = withSpring(-(SCREEN_HEIGHT * 0.3));
+        isExpanded.value = true;
+      } else if (translationY > 200 && !isExpanded.value) {
+        // Swiped down far from compact state - close modal
+        modalTranslateY.value = withTiming(
+          SCREEN_HEIGHT,
+          { duration: 300 },
+          () => {
+            runOnJS(onClose)();
+          },
+        );
+      } else if (translationY > 120 && isExpanded.value) {
+        // From expanded state, swipe down significantly - return to compact
+        modalHeight.value = withSpring(COMPACT_HEIGHT);
+        modalTranslateY.value = withSpring(0);
+        isExpanded.value = false;
+      } else if (translationY > 280 && isExpanded.value) {
+        // From expanded state, swipe down very far - close modal
+        modalHeight.value = withTiming(COMPACT_HEIGHT, { duration: 200 });
+        modalTranslateY.value = withTiming(
+          SCREEN_HEIGHT,
+          { duration: 300 },
+          () => {
+            runOnJS(onClose)();
+          },
+        );
+      } else {
+        // Small movements - return to current state
+        if (isExpanded.value) {
+          modalHeight.value = withSpring(EXPANDED_HEIGHT);
+          modalTranslateY.value = withSpring(-(SCREEN_HEIGHT * 0.3));
+        } else {
+          modalHeight.value = withSpring(COMPACT_HEIGHT);
+          modalTranslateY.value = withSpring(0);
+        }
+      }
+    },
+    onFail: () => {
+      // Reset to current state
+      if (isExpanded.value) {
+        modalHeight.value = withSpring(SCREEN_HEIGHT * 0.8);
+        modalTranslateY.value = withSpring(-(SCREEN_HEIGHT * 0.3));
+      } else {
+        modalHeight.value = withSpring(SCREEN_HEIGHT * 0.5);
+        modalTranslateY.value = withSpring(0);
+      }
+    },
+  });
+
+  // Animated styles for the modal content
+  const modalAnimatedStyle = useAnimatedStyle(() => {
+    return {
+      height: modalHeight.value,
+      transform: [{ translateY: modalTranslateY.value }],
+    };
+  });
 
   // Audio state updates
   useEffect(() => {
@@ -187,6 +364,11 @@ const MixerModal = ({ visible, onClose }: MixerModalProps) => {
   useEffect(() => {
     if (visible) {
       setIsVisible(true);
+
+      // Reset modal gesture state
+      modalTranslateY.value = 0;
+      modalHeight.value = SCREEN_HEIGHT * 0.5;
+      isExpanded.value = false;
 
       // Animate in
       Animated.parallel([
@@ -255,91 +437,94 @@ const MixerModal = ({ visible, onClose }: MixerModalProps) => {
           onPress={handleClose}
         />
 
-        {/* Fixed half-screen modal */}
+        {/* Swipeable modal with moving background */}
         <Animated.View
           style={[
-            styles.modalContainer,
+            styles.modalWrapper,
             { transform: [{ translateY: slideAnim }] },
           ]}
         >
           <GestureHandlerRootView style={{ flex: 1 }}>
-            {/* Header */}
-            <View style={styles.header}>
-              <View style={styles.headerContent}>
-                <Text style={styles.title}>Sound Mixer</Text>
-                <Text style={styles.subtitle}>
-                  {playingCount} sound{playingCount !== 1 ? "s" : ""} playing
-                  {displayTracks.length > playingCount &&
-                    `, ${displayTracks.length - playingCount} paused`}
-                </Text>
-              </View>
-              <View style={styles.headerActions}>
-                <TouchableOpacity
-                  style={styles.stopAllButton}
-                  onPress={handleStopAll}
-                >
-                  <FontAwesome name="stop" size={10} color="white" />
-                  <Text style={styles.stopAllText}>Stop All</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={styles.closeButton}
-                  onPress={handleClose}
-                >
-                  <FontAwesome name="times" size={16} color="#64748b" />
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            {/* Content */}
-            <View style={styles.content}>
-              {displayTracks.length === 0 ? (
-                <View style={styles.emptyState}>
-                  <FontAwesome name="music" size={48} color="#94a3b8" />
-                  <Text style={styles.emptyStateTitle}>No sounds loaded</Text>
-                  <Text style={styles.emptyStateSubtitle}>
-                    Start playing sounds from the library to see them here
-                  </Text>
+            <PanGestureHandler
+              onGestureEvent={modalGestureHandler}
+              activeOffsetY={[-10, 10]}
+              failOffsetX={[-50, 50]}
+            >
+              <Reanimated.View
+                style={[styles.modalContainer, modalAnimatedStyle]}
+              >
+                {/* Header */}
+                <View style={styles.header}>
+                  <View style={styles.headerContent}>
+                    <Text style={styles.title}>Sound Mixer</Text>
+                    <Text style={styles.subtitle}>
+                      {playingCount} sound{playingCount !== 1 ? "s" : ""}{" "}
+                      playing
+                      {displayTracks.length > playingCount &&
+                        `, ${displayTracks.length - playingCount} paused`}
+                    </Text>
+                  </View>
+                  <View style={styles.headerActions}>
+                    <TouchableOpacity
+                      style={styles.stopAllButton}
+                      onPress={handleStopAll}
+                    >
+                      <FontAwesome name="stop" size={10} color="white" />
+                      <Text style={styles.stopAllText}>Stop All</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.closeButton}
+                      onPress={handleClose}
+                    >
+                      <FontAwesome name="times" size={16} color="#64748b" />
+                    </TouchableOpacity>
+                  </View>
                 </View>
-              ) : (
-                <>
-                  {/* Track Mixers */}
-                  <ScrollView
-                    style={styles.tracksList}
-                    showsVerticalScrollIndicator={false}
-                    contentContainerStyle={styles.tracksContent}
-                  >
-                    {displayTracks.slice(0, 3).map((track: SoundTrack) => (
-                      <SwipeableTrackItem
-                        key={track.id}
-                        track={track}
-                        onRemove={handleStopTrack}
-                        onVolumeChange={handleVolumeChange}
-                      />
-                    ))}
 
-                    {displayTracks.length > 3 && (
-                      <View style={styles.moreTracksIndicator}>
-                        <Text style={styles.moreTracksText}>
-                          +{displayTracks.length - 3} more track
-                          {displayTracks.length - 3 !== 1 ? "s" : ""} loaded
-                        </Text>
-                        <Text style={styles.moreTracksSubtext}>
-                          Remove some tracks to see more controls
-                        </Text>
-                      </View>
-                    )}
-                  </ScrollView>
-                </>
-              )}
-            </View>
+                {/* Content */}
+                <View style={styles.content}>
+                  {displayTracks.length === 0 ? (
+                    <View style={styles.emptyState}>
+                      <FontAwesome name="music" size={48} color="#94a3b8" />
+                      <Text style={styles.emptyStateTitle}>
+                        No sounds loaded
+                      </Text>
+                      <Text style={styles.emptyStateSubtitle}>
+                        Start playing sounds from the library to see them here
+                      </Text>
+                    </View>
+                  ) : (
+                    <>
+                      {/* Track Mixers */}
+                      <ScrollView
+                        style={styles.tracksList}
+                        showsVerticalScrollIndicator={true}
+                        contentContainerStyle={styles.tracksContent}
+                        bounces={true}
+                        alwaysBounceVertical={false}
+                      >
+                        {displayTracks.map((track: SoundTrack) => (
+                          <SwipeableTrackItem
+                            key={track.id}
+                            track={track}
+                            onRemove={handleStopTrack}
+                            onVolumeChange={handleVolumeChange}
+                          />
+                        ))}
+                      </ScrollView>
+                    </>
+                  )}
+                </View>
 
-            {/* Save Mix Button */}
-            <View style={styles.footer}>
-              <TouchableOpacity style={styles.saveMixButton}>
-                <FontAwesome name="bookmark" size={16} color="white" />
-                <Text style={styles.saveMixText}>Save Current Mix</Text>
-              </TouchableOpacity>
-            </View>
+                {/* Save Mix Button */}
+                <View style={styles.footer}>
+                  <TouchableOpacity style={styles.saveMixButton}>
+                    <FontAwesome name="bookmark" size={16} color="white" />
+                    <Text style={styles.saveMixText}>Save Current Mix</Text>
+                  </TouchableOpacity>
+                </View>
+              </Reanimated.View>
+            </PanGestureHandler>
           </GestureHandlerRootView>
         </Animated.View>
       </Animated.View>
@@ -356,15 +541,18 @@ const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
   },
-  modalContainer: {
-    backgroundColor: "#ffffff",
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    height: SCREEN_HEIGHT * 0.5, // Fixed half screen
+  modalWrapper: {
     position: "absolute",
     bottom: 0,
     left: 0,
     right: 0,
+    height: SCREEN_HEIGHT * 0.5, // Match the modal container height
+  },
+  modalContainer: {
+    backgroundColor: "#ffffff",
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    height: "100%", // Fill the wrapper completely
     shadowColor: "#000",
     shadowOffset: {
       width: 0,
@@ -373,6 +561,9 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 12,
     elevation: 8,
+  },
+  modalContentContainer: {
+    flex: 1,
   },
   header: {
     flexDirection: "row",
@@ -425,6 +616,7 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     paddingHorizontal: 24,
+    paddingTop: 16,
   },
   emptyState: {
     flex: 1,
@@ -453,7 +645,7 @@ const styles = StyleSheet.create({
   trackMixer: {
     backgroundColor: "#f8fafc",
     borderRadius: 12,
-    padding: 14,
+    padding: 12,
     borderWidth: 1,
     borderColor: "#e2e8f0",
   },
@@ -461,7 +653,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "flex-start",
-    marginBottom: 10,
+    marginBottom: 8,
   },
   trackInfo: {
     flex: 1,
@@ -480,47 +672,25 @@ const styles = StyleSheet.create({
     fontWeight: "500",
   },
   volumeSection: {
-    gap: 6,
-  },
-  volumeLabel: {
-    fontSize: 11,
-    fontWeight: "600",
-    color: "#374151",
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
+    gap: 4,
   },
   volumeControl: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: 8,
   },
   volumeSlider: {
     flex: 1,
-    height: 28,
+    height: 24,
   },
   volumeValue: {
     fontSize: 11,
     fontWeight: "600",
     color: "#3b82f6",
-    textAlign: "center",
-    minWidth: 30,
+    textAlign: "right",
+    minWidth: 35,
   },
-  moreTracksIndicator: {
-    padding: 16,
-    alignItems: "center",
-    backgroundColor: "#f1f5f9",
-    borderRadius: 12,
-  },
-  moreTracksText: {
-    fontSize: 14,
-    color: "#64748b",
-    fontWeight: "500",
-  },
-  moreTracksSubtext: {
-    fontSize: 12,
-    color: "#94a3b8",
-    textAlign: "center",
-  },
+
   footer: {
     padding: 20,
     borderTopWidth: 1,

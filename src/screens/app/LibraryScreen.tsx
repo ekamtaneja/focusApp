@@ -24,6 +24,7 @@ export default function LibraryScreen() {
   const [selectedCategory, setSelectedCategory] =
     useState<SoundCategory>("All");
   const [showMixer, setShowMixer] = useState(false);
+  const [activeTracksCount, setActiveTracksCount] = useState(0);
   const [playingTracksCount, setPlayingTracksCount] = useState(0);
 
   useEffect(() => {
@@ -33,6 +34,7 @@ export default function LibraryScreen() {
       const playingCount = activeTracks.filter(
         (track) => track.isPlaying,
       ).length;
+      setActiveTracksCount(activeTracks.length);
       setPlayingTracksCount(playingCount);
     };
 
@@ -158,15 +160,15 @@ export default function LibraryScreen() {
         </View>
       </ScrollView>
 
-      {/* Mixer Button - only show when sounds are playing */}
-      {playingTracksCount > 0 && (
+      {/* Mixer Button - show when any tracks are loaded (playing or paused) */}
+      {activeTracksCount > 0 && (
         <TouchableOpacity
           style={styles.mixerButton}
           onPress={() => setShowMixer(true)}
         >
           <FontAwesome name="sliders" size={20} color="white" />
           <Text style={styles.mixerButtonText}>
-            Mixer ({playingTracksCount})
+            Mixer ({playingTracksCount}/{activeTracksCount})
           </Text>
         </TouchableOpacity>
       )}
