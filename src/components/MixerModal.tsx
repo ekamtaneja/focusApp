@@ -9,6 +9,19 @@ import {
   Animated,
   Dimensions,
 } from "react-native";
+import {
+  GestureHandlerRootView,
+  PanGestureHandler,
+  State,
+} from "react-native-gesture-handler";
+import Reanimated, {
+  useSharedValue,
+  useAnimatedStyle,
+  useAnimatedGestureHandler,
+  withSpring,
+  withTiming,
+  runOnJS,
+} from "react-native-reanimated";
 import { audioManager, SoundTrack } from "../services/AudioManager";
 import { FontAwesome } from "@expo/vector-icons";
 import Slider from "@react-native-community/slider";
@@ -19,6 +32,100 @@ interface MixerModalProps {
   visible: boolean;
   onClose: () => void;
 }
+
+interface SwipeableTrackItemProps {
+  track: SoundTrack;
+  onRemove: (trackId: string) => void;
+  onVolumeChange: (trackId: string, volume: number) => void;
+}
+
+const SwipeableTrackItem = ({
+  track,
+  onRemove,
+  onVolumeChange,
+}: SwipeableTrackItemProps) => {
+  const translateX = useSharedValue(0);
+  const opacity = useSharedValue(1);
+  const scale = useSharedValue(1);
+
+  const gestureHandler = useAnimatedGestureHandler({
+    onStart: () => {
+      scale.value = withSpring(0.95);
+    },
+    onActive: (event) => {
+      translateX.value = event.translationX;
+      opacity.value = 1 - Math.abs(event.translationX) / 300;
+    },
+    onEnd: (event) => {
+      scale.value = withSpring(1);
+
+      if (
+        Math.abs(event.translationX) > 150 ||
+        Math.abs(event.velocityX) > 500
+      ) {
+        // Swipe threshold reached - remove the track
+        const direction = event.translationX > 0 ? 300 : -300;
+        translateX.value = withTiming(direction, { duration: 300 });
+        opacity.value = withTiming(0, { duration: 300 }, () => {
+          runOnJS(onRemove)(track.id);
+        });
+      } else {
+        // Spring back to original position
+        translateX.value = withSpring(0);
+        opacity.value = withSpring(1);
+      }
+    },
+  });
+
+  const animatedStyle = useAnimatedStyle(() => {
+    return {
+      transform: [{ translateX: translateX.value }, { scale: scale.value }],
+      opacity: opacity.value,
+    };
+  });
+
+  return (
+    <PanGestureHandler onGestureEvent={gestureHandler}>
+      <Reanimated.View style={[styles.trackMixer, animatedStyle]}>
+        {/* Track Info */}
+        <View style={styles.trackHeader}>
+          <View style={styles.trackInfo}>
+            <Text style={styles.trackTitle}>{track.title}</Text>
+            <Text style={styles.trackCategory}>{track.category}</Text>
+          </View>
+          <TouchableOpacity
+            style={styles.trackStopButton}
+            onPress={() => onRemove(track.id)}
+          >
+            <FontAwesome name="stop" size={12} color="#ef4444" />
+          </TouchableOpacity>
+        </View>
+
+        {/* Volume Control */}
+        <View style={styles.volumeSection}>
+          <Text style={styles.volumeLabel}>Volume</Text>
+          <View style={styles.volumeControl}>
+            <FontAwesome name="volume-down" size={14} color="#64748b" />
+            <Slider
+              style={styles.volumeSlider}
+              minimumValue={0}
+              maximumValue={1}
+              value={track.volume}
+              onValueChange={(volume) => onVolumeChange(track.id, volume)}
+              minimumTrackTintColor="#3b82f6"
+              maximumTrackTintColor="#e2e8f0"
+              thumbTintColor="#3b82f6"
+            />
+            <FontAwesome name="volume-up" size={14} color="#64748b" />
+          </View>
+          <Text style={styles.volumeValue}>
+            {Math.round(track.volume * 100)}%
+          </Text>
+        </View>
+      </Reanimated.View>
+    </PanGestureHandler>
+  );
+};
 
 const MixerModal = ({ visible, onClose }: MixerModalProps) => {
   const [activeTracks, setActiveTracks] = useState<SoundTrack[]>([]);
@@ -119,129 +226,87 @@ const MixerModal = ({ visible, onClose }: MixerModalProps) => {
         <Animated.View
           style={[
             styles.modalContainer,
-            {
-              transform: [{ translateY: slideAnim }],
-            },
+            { transform: [{ translateY: slideAnim }] },
           ]}
         >
-          {/* Header */}
-          <View style={styles.header}>
-            <View style={styles.headerContent}>
-              <Text style={styles.title}>Sound Mixer</Text>
-              <Text style={styles.subtitle}>
-                {playingTracks.length} sound
-                {playingTracks.length !== 1 ? "s" : ""} playing
-              </Text>
-            </View>
-            <View style={styles.headerActions}>
-              {playingTracks.length > 0 && (
+          <GestureHandlerRootView style={{ flex: 1 }}>
+            {/* Header */}
+            <View style={styles.header}>
+              <View style={styles.headerContent}>
+                <Text style={styles.title}>Sound Mixer</Text>
+                <Text style={styles.subtitle}>
+                  {playingTracks.length} sound
+                  {playingTracks.length !== 1 ? "s" : ""} playing
+                </Text>
+              </View>
+              <View style={styles.headerActions}>
                 <TouchableOpacity
                   style={styles.stopAllButton}
                   onPress={handleStopAll}
                 >
-                  <FontAwesome name="stop" size={14} color="white" />
+                  <FontAwesome name="stop" size={10} color="white" />
                   <Text style={styles.stopAllText}>Stop All</Text>
                 </TouchableOpacity>
-              )}
-              <TouchableOpacity
-                style={styles.closeButton}
-                onPress={handleClose}
-              >
-                <FontAwesome name="times" size={18} color="#64748b" />
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          {/* Content */}
-          <View style={styles.content}>
-            {playingTracks.length === 0 ? (
-              <View style={styles.emptyState}>
-                <FontAwesome name="music" size={48} color="#cbd5e1" />
-                <Text style={styles.emptyStateText}>No sounds playing</Text>
-                <Text style={styles.emptyStateSubtext}>
-                  Start playing sounds to mix them here
-                </Text>
-              </View>
-            ) : (
-              <>
-                {/* Track Mixers */}
-                <ScrollView
-                  style={styles.tracksList}
-                  showsVerticalScrollIndicator={false}
-                  contentContainerStyle={styles.tracksContent}
+                <TouchableOpacity
+                  style={styles.closeButton}
+                  onPress={handleClose}
                 >
-                  {playingTracks.slice(0, 3).map((track: SoundTrack) => (
-                    <View key={track.id} style={styles.trackMixer}>
-                      {/* Track Info */}
-                      <View style={styles.trackHeader}>
-                        <View style={styles.trackInfo}>
-                          <Text style={styles.trackTitle}>{track.title}</Text>
-                          <Text style={styles.trackCategory}>
-                            {track.category}
-                          </Text>
-                        </View>
-                        <TouchableOpacity
-                          style={styles.trackStopButton}
-                          onPress={() => handleStopTrack(track.id)}
-                        >
-                          <FontAwesome name="stop" size={12} color="#ef4444" />
-                        </TouchableOpacity>
-                      </View>
+                  <FontAwesome name="times" size={16} color="#64748b" />
+                </TouchableOpacity>
+              </View>
+            </View>
 
-                      {/* Volume Control */}
-                      <View style={styles.volumeSection}>
-                        <Text style={styles.volumeLabel}>Volume</Text>
-                        <View style={styles.volumeControl}>
-                          <FontAwesome
-                            name="volume-down"
-                            size={14}
-                            color="#64748b"
-                          />
-                          <Slider
-                            style={styles.volumeSlider}
-                            minimumValue={0}
-                            maximumValue={1}
-                            value={track.volume}
-                            onValueChange={(volume) =>
-                              handleVolumeChange(track.id, volume)
-                            }
-                            minimumTrackTintColor="#3b82f6"
-                            maximumTrackTintColor="#e2e8f0"
-                            thumbTintColor="#3b82f6"
-                          />
-                          <FontAwesome
-                            name="volume-up"
-                            size={14}
-                            color="#64748b"
-                          />
-                        </View>
-                        <Text style={styles.volumeValue}>
-                          {Math.round(track.volume * 100)}%
+            {/* Content */}
+            <View style={styles.content}>
+              {playingTracks.length === 0 ? (
+                <View style={styles.emptyState}>
+                  <FontAwesome name="music" size={48} color="#94a3b8" />
+                  <Text style={styles.emptyStateTitle}>No sounds playing</Text>
+                  <Text style={styles.emptyStateSubtitle}>
+                    Start playing sounds from the library to see them here
+                  </Text>
+                </View>
+              ) : (
+                <>
+                  {/* Track Mixers */}
+                  <ScrollView
+                    style={styles.tracksList}
+                    showsVerticalScrollIndicator={false}
+                    contentContainerStyle={styles.tracksContent}
+                  >
+                    {playingTracks.slice(0, 3).map((track: SoundTrack) => (
+                      <SwipeableTrackItem
+                        key={track.id}
+                        track={track}
+                        onRemove={handleStopTrack}
+                        onVolumeChange={handleVolumeChange}
+                      />
+                    ))}
+
+                    {playingTracks.length > 3 && (
+                      <View style={styles.moreTracksIndicator}>
+                        <Text style={styles.moreTracksText}>
+                          +{playingTracks.length - 3} more sound
+                          {playingTracks.length - 3 !== 1 ? "s" : ""} playing
+                        </Text>
+                        <Text style={styles.moreTracksSubtext}>
+                          Stop some sounds to see more controls
                         </Text>
                       </View>
-                    </View>
-                  ))}
+                    )}
+                  </ScrollView>
+                </>
+              )}
+            </View>
 
-                  {playingTracks.length > 3 && (
-                    <View style={styles.moreTracks}>
-                      <Text style={styles.moreTracksText}>
-                        +{playingTracks.length - 3} more sound
-                        {playingTracks.length - 3 !== 1 ? "s" : ""}
-                      </Text>
-                    </View>
-                  )}
-                </ScrollView>
-              </>
-            )}
-          </View>
-
-          {/* Footer */}
-          <View style={styles.footer}>
-            <TouchableOpacity style={styles.saveMixButton}>
-              <FontAwesome name="save" size={18} color="white" />
-              <Text style={styles.saveMixText}>Save Current Mix</Text>
-            </TouchableOpacity>
-          </View>
+            {/* Save Mix Button */}
+            <View style={styles.footer}>
+              <TouchableOpacity style={styles.saveMixButton}>
+                <FontAwesome name="bookmark" size={16} color="white" />
+                <Text style={styles.saveMixText}>Save Current Mix</Text>
+              </TouchableOpacity>
+            </View>
+          </GestureHandlerRootView>
         </Animated.View>
       </Animated.View>
     </Modal>
@@ -333,12 +398,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 12,
   },
-  emptyStateText: {
+  emptyStateTitle: {
     fontSize: 18,
     fontWeight: "600",
     color: "#64748b",
   },
-  emptyStateSubtext: {
+  emptyStateSubtitle: {
     fontSize: 14,
     color: "#94a3b8",
     textAlign: "center",
@@ -406,7 +471,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
     minWidth: 30,
   },
-  moreTracks: {
+  moreTracksIndicator: {
     padding: 16,
     alignItems: "center",
     backgroundColor: "#f1f5f9",
@@ -416,6 +481,11 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: "#64748b",
     fontWeight: "500",
+  },
+  moreTracksSubtext: {
+    fontSize: 12,
+    color: "#94a3b8",
+    textAlign: "center",
   },
   footer: {
     padding: 20,
