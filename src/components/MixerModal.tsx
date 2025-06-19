@@ -9,7 +9,6 @@ import {
   Animated,
   Dimensions,
 } from "react-native";
-import { PanGestureHandler, State } from "react-native-gesture-handler";
 import { audioManager, SoundTrack } from "../services/AudioManager";
 import { FontAwesome } from "@expo/vector-icons";
 import Slider from "@react-native-community/slider";
@@ -23,10 +22,13 @@ interface MixerModalProps {
 
 const MixerModal = ({ visible, onClose }: MixerModalProps) => {
   const [activeTracks, setActiveTracks] = useState<SoundTrack[]>([]);
-  const [slideAnim] = useState(new Animated.Value(SCREEN_HEIGHT));
-  const [fadeAnim] = useState(new Animated.Value(0));
   const [isVisible, setIsVisible] = useState(visible);
 
+  // Simple animation values for show/hide
+  const fadeAnim = React.useRef(new Animated.Value(0)).current;
+  const slideAnim = React.useRef(new Animated.Value(SCREEN_HEIGHT)).current;
+
+  // Audio state updates
   useEffect(() => {
     // Initial load
     setActiveTracks(audioManager.getActiveTracks());
@@ -43,110 +45,45 @@ const MixerModal = ({ visible, onClose }: MixerModalProps) => {
     };
   }, []);
 
+  // Handle modal visibility
   useEffect(() => {
     if (visible) {
       setIsVisible(true);
-      // Parallel animations for open
+
+      // Animate in
       Animated.parallel([
-        // Slide up animation - less springy
-        Animated.spring(slideAnim, {
-          toValue: 0,
-          useNativeDriver: true,
-          tension: 80,
-          friction: 12,
-        }),
-        // Fade in background
         Animated.timing(fadeAnim, {
           toValue: 1,
           duration: 300,
           useNativeDriver: true,
         }),
+        Animated.timing(slideAnim, {
+          toValue: 0, // Slide to bottom position
+          duration: 300,
+          useNativeDriver: true,
+        }),
       ]).start();
     } else if (!visible && isVisible) {
-      // Only handle close if we're actually closing (not initial false state)
-      // Parallel animations for close
-      Animated.parallel([
-        // Slide down animation - less springy
-        Animated.spring(slideAnim, {
-          toValue: SCREEN_HEIGHT,
-          useNativeDriver: true,
-          tension: 80,
-          friction: 12,
-        }),
-        // Quick fade out background
-        Animated.timing(fadeAnim, {
-          toValue: 0,
-          duration: 150,
-          useNativeDriver: true,
-        }),
-      ]).start(() => {
-        // Hide modal only after animation completes
-        setIsVisible(false);
-      });
+      handleClose();
     }
-  }, [visible, isVisible]);
+  }, [visible]);
 
   const handleClose = () => {
-    // Use faster timing animation for better UX
     Animated.parallel([
-      // Use timing instead of spring for predictable duration
-      Animated.timing(slideAnim, {
-        toValue: SCREEN_HEIGHT,
-        duration: 300,
-        useNativeDriver: true,
-      }),
-      // Quick fade out background
       Animated.timing(fadeAnim, {
         toValue: 0,
-        duration: 150,
+        duration: 250,
+        useNativeDriver: true,
+      }),
+      Animated.timing(slideAnim, {
+        toValue: SCREEN_HEIGHT,
+        duration: 250,
         useNativeDriver: true,
       }),
     ]).start(() => {
-      // Call parent's onClose after animation completes
       setIsVisible(false);
       onClose();
     });
-  };
-
-  const gestureState = React.useRef({ isGesturing: false });
-
-  const onGestureEvent = Animated.event(
-    [{ nativeEvent: { translationY: slideAnim } }],
-    {
-      useNativeDriver: true,
-      listener: (event: any) => {
-        const { translationY } = event.nativeEvent;
-        // Only allow downward movement during gesture
-        if (translationY < 0) {
-          slideAnim.setValue(0);
-        }
-      },
-    },
-  );
-
-  const onHandlerStateChange = (event: any) => {
-    const { translationY, velocityY, state } = event.nativeEvent;
-
-    if (state === State.BEGAN) {
-      gestureState.current.isGesturing = true;
-    } else if (state === State.END || state === State.CANCELLED) {
-      gestureState.current.isGesturing = false;
-
-      // Determine if we should close or snap back
-      const shouldClose = translationY > 100 || velocityY > 800;
-
-      if (shouldClose) {
-        // Close the modal
-        handleClose();
-      } else {
-        // Snap back to original position with faster timing
-        Animated.timing(slideAnim, {
-          toValue: 0,
-          duration: 200,
-          useNativeDriver: true,
-        }).start();
-      }
-    }
   };
 
   const handleVolumeChange = async (trackId: string, volume: number) => {
@@ -171,11 +108,14 @@ const MixerModal = ({ visible, onClose }: MixerModalProps) => {
       onRequestClose={handleClose}
     >
       <Animated.View style={[styles.overlay, { opacity: fadeAnim }]}>
+        {/* Background blur/dim */}
         <TouchableOpacity
           style={styles.backdrop}
           activeOpacity={1}
           onPress={handleClose}
         />
+
+        {/* Fixed half-screen modal */}
         <Animated.View
           style={[
             styles.modalContainer,
@@ -184,69 +124,67 @@ const MixerModal = ({ visible, onClose }: MixerModalProps) => {
             },
           ]}
         >
-          {/* Swipeable Header Area */}
-          <PanGestureHandler
-            onGestureEvent={onGestureEvent}
-            onHandlerStateChange={onHandlerStateChange}
-            maxPointers={1}
-          >
-            <Animated.View style={styles.headerContainer}>
-              {/* Handle bar */}
-              <View style={styles.handleBar} />
-
-              {/* Header */}
-              <View style={styles.header}>
-                <Text style={styles.title}>Sound Mixer</Text>
+          {/* Header */}
+          <View style={styles.header}>
+            <View style={styles.headerContent}>
+              <Text style={styles.title}>Sound Mixer</Text>
+              <Text style={styles.subtitle}>
+                {playingTracks.length} sound
+                {playingTracks.length !== 1 ? "s" : ""} playing
+              </Text>
+            </View>
+            <View style={styles.headerActions}>
+              {playingTracks.length > 0 && (
                 <TouchableOpacity
-                  style={styles.closeButton}
-                  onPress={handleClose}
+                  style={styles.stopAllButton}
+                  onPress={handleStopAll}
                 >
-                  <FontAwesome name="times" size={20} color="#64748b" />
+                  <FontAwesome name="stop" size={14} color="white" />
+                  <Text style={styles.stopAllText}>Stop All</Text>
                 </TouchableOpacity>
-              </View>
-            </Animated.View>
-          </PanGestureHandler>
+              )}
+              <TouchableOpacity
+                style={styles.closeButton}
+                onPress={handleClose}
+              >
+                <FontAwesome name="times" size={18} color="#64748b" />
+              </TouchableOpacity>
+            </View>
+          </View>
 
           {/* Content */}
           <View style={styles.content}>
             {playingTracks.length === 0 ? (
               <View style={styles.emptyState}>
-                <FontAwesome name="music" size={60} color="#cbd5e1" />
+                <FontAwesome name="music" size={48} color="#cbd5e1" />
                 <Text style={styles.emptyStateText}>No sounds playing</Text>
                 <Text style={styles.emptyStateSubtext}>
-                  Start playing sounds to see them here
+                  Start playing sounds to mix them here
                 </Text>
               </View>
             ) : (
               <>
-                <View style={styles.mixerHeader}>
-                  <Text style={styles.mixerTitle}>
-                    Current Mix ({playingTracks.length} sound
-                    {playingTracks.length !== 1 ? "s" : ""})
-                  </Text>
-                  <TouchableOpacity
-                    style={styles.stopAllButton}
-                    onPress={handleStopAll}
-                  >
-                    <FontAwesome name="stop" size={14} color="white" />
-                    <Text style={styles.stopAllText}>Stop All</Text>
-                  </TouchableOpacity>
-                </View>
-
+                {/* Track Mixers */}
                 <ScrollView
                   style={styles.tracksList}
                   showsVerticalScrollIndicator={false}
+                  contentContainerStyle={styles.tracksContent}
                 >
-                  {playingTracks.map((track) => (
-                    <View key={track.id} style={styles.trackItem}>
-                      <View style={styles.trackInfo}>
-                        <Text style={styles.trackTitle}>{track.title}</Text>
-                        <Text style={styles.trackCategory}>
-                          {track.category}
-                        </Text>
+                  {playingTracks.slice(0, 3).map((track: SoundTrack) => (
+                    <View key={track.id} style={styles.trackMixer}>
+                      {/* Track Info */}
+                      <View style={styles.trackHeader}>
+                        <View style={styles.trackInfo}>
+                          <Text style={styles.trackTitle}>{track.title}</Text>
+                          <Text style={styles.trackCategory}>
+                            {track.category}
+                          </Text>
+                        </View>
                       </View>
 
-                      <View style={styles.trackControls}>
+                      {/* Volume Control */}
+                      <View style={styles.volumeSection}>
+                        <Text style={styles.volumeLabel}>Volume</Text>
                         <View style={styles.volumeControl}>
                           <FontAwesome
                             name="volume-down"
@@ -258,12 +196,12 @@ const MixerModal = ({ visible, onClose }: MixerModalProps) => {
                             minimumValue={0}
                             maximumValue={1}
                             value={track.volume}
-                            onValueChange={(value) =>
-                              handleVolumeChange(track.id, value)
+                            onValueChange={(volume) =>
+                              handleVolumeChange(track.id, volume)
                             }
-                            minimumTrackTintColor="#0284c7"
+                            minimumTrackTintColor="#3b82f6"
                             maximumTrackTintColor="#e2e8f0"
-                            thumbStyle={styles.sliderThumb}
+                            thumbTintColor="#3b82f6"
                           />
                           <FontAwesome
                             name="volume-up"
@@ -271,26 +209,32 @@ const MixerModal = ({ visible, onClose }: MixerModalProps) => {
                             color="#64748b"
                           />
                         </View>
-
-                        <TouchableOpacity
-                          style={styles.stopButton}
-                          onPress={() => handleStopTrack(track.id)}
-                        >
-                          <FontAwesome name="times" size={14} color="#ef4444" />
-                        </TouchableOpacity>
+                        <Text style={styles.volumeValue}>
+                          {Math.round(track.volume * 100)}%
+                        </Text>
                       </View>
                     </View>
                   ))}
-                </ScrollView>
 
-                <View style={styles.mixActions}>
-                  <TouchableOpacity style={styles.saveMixButton}>
-                    <FontAwesome name="save" size={16} color="white" />
-                    <Text style={styles.saveMixText}>Save Mix</Text>
-                  </TouchableOpacity>
-                </View>
+                  {playingTracks.length > 3 && (
+                    <View style={styles.moreTracks}>
+                      <Text style={styles.moreTracksText}>
+                        +{playingTracks.length - 3} more sound
+                        {playingTracks.length - 3 !== 1 ? "s" : ""}
+                      </Text>
+                    </View>
+                  )}
+                </ScrollView>
               </>
             )}
+          </View>
+
+          {/* Footer */}
+          <View style={styles.footer}>
+            <TouchableOpacity style={styles.saveMixButton}>
+              <FontAwesome name="save" size={18} color="white" />
+              <Text style={styles.saveMixText}>Save Current Mix</Text>
+            </TouchableOpacity>
           </View>
         </Animated.View>
       </Animated.View>
@@ -308,44 +252,74 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   modalContainer: {
-    backgroundColor: "#fff",
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    maxHeight: SCREEN_HEIGHT * 0.8,
-    minHeight: SCREEN_HEIGHT * 0.4,
-  },
-  headerContainer: {
-    // Container for the swipeable header area
-  },
-  handleBar: {
-    width: 40,
-    height: 4,
-    backgroundColor: "#d1d5db",
-    borderRadius: 2,
-    alignSelf: "center",
-    marginTop: 8,
-    marginBottom: 16,
+    backgroundColor: "#ffffff",
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    height: SCREEN_HEIGHT * 0.5, // Fixed half screen
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: -4,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 8,
   },
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingHorizontal: 20,
-    paddingBottom: 16,
+    paddingHorizontal: 24,
+    paddingTop: 16,
+    paddingBottom: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "#e2e8f0",
+    borderBottomColor: "#f1f5f9",
+  },
+  headerContent: {
+    flex: 1,
   },
   title: {
     fontSize: 20,
     fontWeight: "700",
     color: "#1e293b",
+    marginBottom: 2,
+  },
+  subtitle: {
+    fontSize: 13,
+    color: "#64748b",
+    fontWeight: "500",
+  },
+  headerActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  stopAllButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#ef4444",
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+    gap: 6,
+  },
+  stopAllText: {
+    color: "white",
+    fontSize: 12,
+    fontWeight: "600",
   },
   closeButton: {
-    padding: 4,
+    padding: 8,
+    borderRadius: 8,
+    backgroundColor: "#f8fafc",
   },
   content: {
     flex: 1,
-    padding: 20,
+    paddingHorizontal: 24,
   },
   emptyState: {
     flex: 1,
@@ -363,101 +337,98 @@ const styles = StyleSheet.create({
     color: "#94a3b8",
     textAlign: "center",
   },
-  mixerHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 20,
-  },
-  mixerTitle: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: "#1e293b",
-  },
-  stopAllButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#ef4444",
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 6,
-    gap: 4,
-  },
-  stopAllText: {
-    color: "white",
-    fontWeight: "600",
-    fontSize: 12,
-  },
+
   tracksList: {
     flex: 1,
   },
-  trackItem: {
+  tracksContent: {
+    gap: 10,
+    paddingBottom: 16,
+  },
+  trackMixer: {
     backgroundColor: "#f8fafc",
     borderRadius: 12,
     padding: 14,
-    marginBottom: 12,
     borderWidth: 1,
     borderColor: "#e2e8f0",
   },
+  trackHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    marginBottom: 10,
+  },
   trackInfo: {
-    marginBottom: 12,
+    flex: 1,
   },
   trackTitle: {
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "600",
     color: "#1e293b",
-    marginBottom: 4,
+    marginBottom: 2,
   },
   trackCategory: {
-    fontSize: 11,
+    fontSize: 10,
     color: "#64748b",
     textTransform: "uppercase",
     letterSpacing: 0.5,
+    fontWeight: "500",
   },
-  trackControls: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+  volumeSection: {
+    gap: 6,
+  },
+  volumeLabel: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: "#374151",
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
   },
   volumeControl: {
     flexDirection: "row",
     alignItems: "center",
-    flex: 1,
-    marginRight: 10,
+    gap: 10,
   },
   volumeSlider: {
     flex: 1,
-    height: 25,
-    marginHorizontal: 8,
+    height: 28,
   },
-  sliderThumb: {
-    backgroundColor: "#0284c7",
-    width: 14,
-    height: 14,
+  volumeValue: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: "#3b82f6",
+    textAlign: "center",
+    minWidth: 30,
   },
-  stopButton: {
-    padding: 6,
-    borderRadius: 4,
-    backgroundColor: "#fee2e2",
+  moreTracks: {
+    padding: 16,
+    alignItems: "center",
+    backgroundColor: "#f1f5f9",
+    borderRadius: 12,
   },
-  mixActions: {
-    paddingTop: 16,
+  moreTracksText: {
+    fontSize: 14,
+    color: "#64748b",
+    fontWeight: "500",
+  },
+  footer: {
+    padding: 20,
     borderTopWidth: 1,
-    borderTopColor: "#e2e8f0",
+    borderTopColor: "#f1f5f9",
   },
   saveMixButton: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#22c55e",
-    paddingVertical: 12,
-    borderRadius: 8,
+    backgroundColor: "#3b82f6",
+    paddingVertical: 14,
+    borderRadius: 12,
     gap: 8,
   },
   saveMixText: {
     color: "white",
     fontWeight: "600",
-    fontSize: 14,
+    fontSize: 16,
   },
 });
 
