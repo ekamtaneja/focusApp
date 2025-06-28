@@ -5,128 +5,89 @@ import {
   Animated,
   PanResponder,
   StyleSheet,
+  Image,
 } from "react-native";
-import Svg, { Circle, Path, Rect, G } from "react-native-svg";
+const { width: screenWidth, height: screenHeight } = Dimensions.get("window");
 
-const { width: screenWidth } = Dimensions.get("window");
+// Import PNG images
+const welcomeImage1 = require("../assets/pngImages/welcomeImage1.png");
+const welcomeImage2 = require("../assets/pngImages/welcomeImage2.png");
+const welcomeImage3 = require("../assets/pngImages/welcomeImage3.png");
+const welcomeImage4 = require("../assets/pngImages/welcomeImage4.png");
+const welcomeImage5 = require("../assets/pngImages/welcomeImage5.png");
 
-// Simplified components to ensure they render properly
+// Image components using PNG files
 const WelcomeImage1 = () => {
-  console.log("Rendering WelcomeImage1 - BLUE");
+  console.log("Rendering WelcomeImage1 - PNG");
   return (
-    <View style={[styles.placeholderCircle, { backgroundColor: "#6E6CF3" }]}>
-      <View style={styles.placeholderInner}>
-        <View style={styles.placeholderDot} />
-      </View>
-    </View>
+    <Image
+      source={welcomeImage1}
+      style={styles.imageStyle}
+      resizeMode="cover"
+    />
   );
 };
 
 const WelcomeImage2 = () => {
-  console.log("Rendering WelcomeImage2 - PINK");
+  console.log("Rendering WelcomeImage2 - PNG");
   return (
-    <View style={[styles.placeholderCircle, { backgroundColor: "#FF3791" }]}>
-      <View style={styles.placeholderInner}>
-        <View style={styles.placeholderDot} />
-      </View>
-    </View>
+    <Image
+      source={welcomeImage2}
+      style={styles.imageStyle}
+      resizeMode="cover"
+    />
   );
 };
 
-// Image Components for large files (converted to PNG)
 const WelcomeImage3 = () => {
-  console.log("Rendering WelcomeImage3 - ORANGE");
+  console.log("Rendering WelcomeImage3 - PNG");
   return (
-    <View style={[styles.placeholderCircle, { backgroundColor: "#FF9F0A" }]}>
-      <View style={styles.placeholderInner}>
-        <View style={styles.placeholderDot} />
-      </View>
-    </View>
+    <Image
+      source={welcomeImage3}
+      style={styles.imageStyle}
+      resizeMode="cover"
+    />
   );
 };
 
 const WelcomeImage4 = () => {
-  console.log("Rendering WelcomeImage4 - GREEN");
+  console.log("Rendering WelcomeImage4 - PNG");
   return (
-    <View style={[styles.placeholderCircle, { backgroundColor: "#10B981" }]}>
-      <View style={styles.placeholderInner}>
-        <View style={styles.placeholderDot} />
-      </View>
-    </View>
+    <Image
+      source={welcomeImage4}
+      style={styles.imageStyle}
+      resizeMode="cover"
+    />
   );
 };
 
 const WelcomeImage5 = () => {
-  console.log("Rendering WelcomeImage5 - SVG");
+  console.log("Rendering WelcomeImage5 - PNG");
   return (
-    <Svg width={280} height={280} viewBox="0 0 393 507" fill="none">
-      <Path
-        d="M91.6933 483V460.28H106.445V463.448H93.3253L95.1493 461.56V471.992L93.3253 470.36H105.869V473.432H93.3253L95.1493 471.8V483H91.6933ZM115.834 483.384C114.213 483.384 112.794 483.021 111.578 482.296C110.362 481.571 109.424 480.536 108.762 479.192C108.101 477.848 107.77 476.28 107.77 474.488C107.77 472.675 108.101 471.107 108.762 469.784C109.424 468.461 110.362 467.437 111.578 466.712C112.794 465.965 114.213 465.592 115.834 465.592C117.456 465.592 118.874 465.965 120.09 466.712C121.306 467.437 122.245 468.461 122.906 469.784C123.568 471.107 123.898 472.675 123.898 474.488C123.898 476.28 123.568 477.848 122.906 479.192C122.245 480.536 121.306 481.571 120.09 482.296C118.874 483.021 117.456 483.384 115.834 483.384ZM115.834 480.44C117.285 480.44 118.405 479.917 119.194 478.872C119.984 477.805 120.378 476.344 120.378 474.488C120.378 472.632 119.984 471.181 119.194 470.136C118.405 469.069 117.285 468.536 115.834 468.536C114.405 468.536 113.285 469.069 112.474 470.136C111.685 471.181 111.29 472.632 111.29 474.488C111.29 476.344 111.685 477.805 112.474 478.872C113.285 479.917 114.405 480.44 115.834 480.44ZM126.686 483V465.976H129.79L129.918 470.488L129.63 470.392C129.865 468.856 130.334 467.736 131.038 467.032C131.764 466.328 132.734 465.976 133.95 465.976H135.582V469.016H133.95C133.097 469.016 132.382 469.155 131.806 469.432C131.23 469.709 130.793 470.136 130.494 470.712C130.217 471.288 130.078 472.035 130.078 472.952V483H126.686ZM151.829 483.384C150.379 483.384 149.109 483.021 148.021 482.296C146.955 481.571 146.133 480.547 145.557 479.224C145.003 477.88 144.725 476.301 144.725 474.488C144.725 472.675 145.013 471.107 145.589 469.784C146.165 468.44 146.987 467.405 148.053 466.68C149.12 465.955 150.379 465.592 151.829 465.592C153.003 465.592 154.048 465.837 154.965 466.328C155.883 466.819 156.576 467.501 157.045 468.376V460.28H160.437V483H157.269L157.173 480.44C156.704 481.357 155.989 482.083 155.029 482.616C154.091 483.128 153.024 483.384 151.829 483.384ZM152.725 480.44C153.643 480.44 154.421 480.205 155.061 479.736C155.701 479.267 156.192 478.584 156.533 477.688C156.875 476.792 157.045 475.725 157.045 474.488C157.045 473.208 156.875 472.131 156.533 471.256C156.192 470.36 155.701 469.688 155.061 469.24C154.421 468.771 153.643 468.536 152.725 468.536C151.36 468.536 150.272 469.069 149.461 470.136C148.651 471.181 148.245 472.632 148.245 474.488C148.245 476.323 148.651 477.773 149.461 478.84C150.272 479.907 151.36 480.44 152.725 480.44ZM171.306 483.384C169.642 483.384 168.202 483.021 166.986 482.296C165.791 481.571 164.863 480.536 164.202 479.192C163.562 477.848 163.242 476.28 163.242 474.488C163.242 472.696 163.562 471.139 164.202 469.816C164.863 468.472 165.791 467.437 166.986 466.712C168.18 465.965 169.588 465.592 171.21 465.592C172.746 465.592 174.1 465.955 175.274 466.68C176.447 467.384 177.354 468.408 177.994 469.752C178.655 471.096 178.986 472.717 178.986 474.616V475.48H166.762C166.847 477.144 167.284 478.392 168.074 479.224C168.884 480.056 169.972 480.472 171.338 480.472C172.34 480.472 173.172 480.237 173.834 479.768C174.495 479.299 174.954 478.669 175.21 477.88L178.73 478.104C178.282 479.683 177.396 480.963 176.074 481.944C174.772 482.904 173.183 483.384 171.306 483.384ZM166.762 472.92H175.402C175.295 471.405 174.858 470.285 174.09 469.56C173.343 468.835 172.383 468.472 171.21 468.472C169.994 468.472 168.991 468.856 168.202 469.624C167.434 470.371 166.954 471.469 166.762 472.92ZM188.791 483.384C187.127 483.384 185.687 483.021 184.471 482.296C183.276 481.571 182.348 480.536 181.687 479.192C181.047 477.848 180.727 476.28 180.727 474.488C180.727 472.696 181.047 471.139 181.687 469.816C182.348 468.472 183.276 467.437 184.471 466.712C185.665 465.965 187.073 465.592 188.695 465.592C190.231 465.592 191.585 465.955 192.759 466.68C193.932 467.384 194.839 468.408 195.479 469.752C196.14 471.096 196.471 472.717 196.471 474.616V475.48H184.247C184.332 477.144 184.769 478.392 185.559 479.224C186.369 480.056 187.457 480.472 188.823 480.472C189.825 480.472 190.657 480.237 191.319 479.768C191.98 479.299 192.439 478.669 192.695 477.88L196.215 478.104C195.767 479.683 194.881 480.963 193.559 481.944C192.257 482.904 190.668 483.384 188.791 483.384Z"
-        fill="white"
-      />
-      <G opacity="0.5">
-        <Rect
-          x="-111"
-          y="165.5"
-          width="172"
-          height="173"
-          rx="16"
-          fill="#6E6CF3"
-        />
-        <Rect
-          x="-101"
-          y="176.5"
-          width="152"
-          height="152"
-          rx="76"
-          fill="#1A1A1A"
-        />
-      </G>
-      <Rect x="111" y="165.5" width="172" height="173" rx="16" fill="#FF3791" />
-      <Rect x="121" y="176.5" width="152" height="152" rx="76" fill="#1A1A1A" />
-      <G>
-        <Circle cx="197" cy="252.5" r="24" fill="white" />
-      </G>
-      <Circle cx="197" cy="252.5" r="4" fill="black" />
-      <Path
-        d="M176.8 364.5V353.14H183.936V354.484H177.488L178.176 353.78V358.996L177.488 358.292H183.648V359.604H177.488L178.176 358.9V364.5H176.8ZM188.713 364.692C187.934 364.692 187.252 364.511 186.665 364.148C186.078 363.785 185.625 363.273 185.305 362.612C184.985 361.94 184.825 361.156 184.825 360.26C184.825 359.353 184.985 358.569 185.305 357.908C185.625 357.247 186.078 356.735 186.665 356.372C187.252 356.009 187.934 355.828 188.713 355.828C189.492 355.828 190.169 356.009 190.745 356.372C191.332 356.735 191.785 357.247 192.105 357.908C192.425 358.569 192.585 359.353 192.585 360.26C192.585 361.156 192.425 361.94 192.105 362.612C191.785 363.273 191.332 363.785 190.745 364.148C190.169 364.511 189.492 364.692 188.713 364.692ZM188.713 363.412C189.492 363.412 190.094 363.135 190.521 362.58C190.958 362.015 191.177 361.241 191.177 360.26C191.177 359.279 190.958 358.511 190.521 357.956C190.094 357.391 189.492 357.108 188.713 357.108C187.934 357.108 187.326 357.391 186.889 357.956C186.452 358.511 186.233 359.279 186.233 360.26C186.233 361.241 186.452 362.015 186.889 362.58C187.326 363.135 187.934 363.412 188.713 363.412ZM197.569 364.692C196.779 364.692 196.091 364.511 195.505 364.148C194.929 363.785 194.481 363.273 194.161 362.612C193.841 361.94 193.681 361.156 193.681 360.26C193.681 359.364 193.841 358.585 194.161 357.924C194.481 357.263 194.929 356.751 195.505 356.388C196.091 356.015 196.779 355.828 197.569 355.828C198.219 355.828 198.795 355.945 199.297 356.18C199.809 356.404 200.225 356.735 200.545 357.172C200.865 357.609 201.073 358.143 201.169 358.772L199.761 358.868C199.665 358.303 199.419 357.871 199.025 357.572C198.63 357.263 198.145 357.108 197.569 357.108C196.79 357.108 196.182 357.391 195.745 357.956C195.307 358.511 195.089 359.279 195.089 360.26C195.089 361.241 195.307 362.015 195.745 362.58C196.182 363.135 196.79 363.412 197.569 363.412C198.145 363.412 198.630 363.252 199.025 362.932C199.419 362.612 199.665 362.132 199.761 361.492L201.169 361.588C201.073 362.217 200.865 362.767 200.545 363.236C200.225 363.695 199.809 364.052 199.297 364.308C198.795 364.564 198.219 364.692 197.569 364.692ZM205.459 364.692C204.616 364.692 203.939 364.409 203.427 363.844C202.925 363.268 202.675 362.479 202.675 361.476V356.02H204.019V361.108C204.019 361.929 204.163 362.537 204.451 362.932C204.749 363.316 205.203 363.508 205.811 363.508C206.483 363.508 207.011 363.295 207.395 362.868C207.779 362.431 207.971 361.833 207.971 361.076V356.02H209.315V364.5H208.035V362.404L208.243 362.516C208.072 363.209 207.747 363.748 207.267 364.132C206.787 364.505 206.184 364.692 205.459 364.692ZM214.65 364.692C213.892 364.692 213.247 364.569 212.714 364.324C212.191 364.079 211.78 363.743 211.482 363.316C211.194 362.879 211.028 362.383 210.986 361.828L212.394 361.732C212.479 362.244 212.698 362.655 213.05 362.964C213.402 363.263 213.935 363.412 214.65 363.412C215.226 363.412 215.684 363.321 216.026 363.14C216.378 362.948 216.554 362.644 216.554 362.228C216.554 362.004 216.5 361.817 216.394 361.668C216.287 361.519 216.079 361.391 215.77 361.284C215.46 361.167 215.002 361.055 214.394 360.948C213.583 360.799 212.943 360.617 212.474 360.404C212.015 360.18 211.684 359.908 211.482 359.588C211.29 359.257 211.194 358.868 211.194 358.42C211.194 357.663 211.471 357.044 212.026 356.564C212.58 356.073 213.37 355.828 214.394 355.828C215.087 355.828 215.668 355.956 216.138 356.212C216.618 356.457 216.991 356.788 217.258 357.204C217.535 357.609 217.716 358.057 217.802 358.548L216.394 358.644C216.33 358.345 216.212 358.084 216.042 357.86C215.871 357.625 215.647 357.444 215.37 357.316C215.092 357.177 214.762 357.108 214.378 357.108C213.77 357.108 213.322 357.225 213.034 357.46C212.746 357.695 212.602 357.993 212.602 358.356C212.602 358.633 212.666 358.863 212.794 359.044C212.932 359.215 213.151 359.359 213.45 359.476C213.748 359.583 214.148 359.679 214.65 359.764C215.514 359.913 216.186 360.095 216.666 360.308C217.146 360.521 217.482 360.783 217.674 361.092C217.866 361.401 217.962 361.78 217.962 362.228C217.962 362.751 217.812 363.199 217.514 363.572C217.226 363.935 216.831 364.212 216.33 364.404C215.839 364.596 215.279 364.692 214.65 364.692Z"
-        fill="white"
-        fillOpacity="0.5"
-      />
-      <Path
-        d="M167.556 388.5C167.556 387.327 167.716 386.159 168.036 384.996C168.356 383.823 168.815 382.687 169.412 381.588C170.02 380.489 170.746 379.455 171.588 378.484H165.028V377.14H173.092V378.388C172.143 379.476 171.359 380.553 170.74 381.62C170.132 382.676 169.684 383.769 169.396 384.9C169.108 386.02 168.964 387.22 168.964 388.5H167.556ZM181.147 388.692C180.39 388.692 179.744 388.569 179.211 388.324C178.688 388.079 178.278 387.743 177.979 387.316C177.691 386.879 177.526 386.383 177.483 385.828L178.891 385.732C178.976 386.244 179.195 386.655 179.547 386.964C179.899 387.263 180.432 387.412 181.147 387.412C181.723 387.412 182.182 387.321 182.523 387.14C182.875 386.948 183.051 386.644 183.051 386.228C183.051 386.004 182.998 385.817 182.891 385.668C182.784 385.519 182.576 385.391 182.267 385.284C181.958 385.167 181.499 385.055 180.891 384.948C180.08 384.799 179.44 384.617 178.971 384.404C178.512 384.18 178.182 383.908 177.979 383.588C177.787 383.257 177.691 382.868 177.691 382.42C177.691 381.663 177.968 381.044 178.523 380.564C179.078 380.073 179.867 379.828 180.891 379.828C181.584 379.828 182.166 379.956 182.635 380.212C183.115 380.457 183.488 380.788 183.755 381.204C184.032 381.609 184.214 382.057 184.299 382.548L182.891 382.644C182.827 382.345 182.71 382.084 182.539 381.86C182.368 381.625 182.144 381.444 181.867 381.316C181.59 381.177 181.259 381.108 180.875 381.108C180.267 381.108 179.819 381.225 179.531 381.46C179.243 381.695 179.099 381.993 179.099 382.356C179.099 382.633 179.163 382.863 179.291 383.044C179.43 383.215 179.648 383.359 179.947 383.476C180.246 383.583 180.646 383.679 181.147 383.764C182.011 383.913 182.683 384.095 183.163 384.308C183.643 384.521 183.979 384.783 184.171 385.092C184.363 385.401 184.459 385.78 184.459 386.228C184.459 386.751 184.31 387.199 184.011 387.572C183.723 387.935 183.328 388.212 182.827 388.404C182.336 388.596 181.776 388.692 181.147 388.692ZM189.445 388.692C188.667 388.692 187.984 388.511 187.397 388.148C186.811 387.785 186.357 387.273 186.037 386.612C185.717 385.94 185.557 385.156 185.557 384.26C185.557 383.353 185.717 382.569 186.037 381.908C186.357 381.247 186.811 380.735 187.397 380.372C187.984 380.009 188.667 379.828 189.445 379.828C190.224 379.828 190.901 380.009 191.477 380.372C192.064 380.735 192.517 381.247 192.837 381.908C193.157 382.569 193.317 383.353 193.317 384.26C193.317 385.156 193.157 385.94 192.837 386.612C192.517 387.273 192.064 387.785 191.477 388.148C190.901 388.511 190.224 388.692 189.445 388.692ZM189.445 387.412C190.224 387.412 190.827 387.135 191.253 386.58C191.691 386.015 191.909 385.241 191.909 384.26C191.909 383.279 191.691 382.511 191.253 381.956C190.827 381.391 190.224 381.108 189.445 381.108C188.667 381.108 188.059 381.391 187.621 381.956C187.184 382.511 186.965 383.279 186.965 384.26C186.965 385.241 187.184 386.015 187.621 386.58C188.059 387.135 188.667 387.412 189.445 387.412ZM197.773 388.692C196.93 388.692 196.253 388.409 195.741 387.844C195.24 387.268 194.989 386.479 194.989 385.476V380.02H196.333V385.108C196.333 385.929 196.477 386.537 196.765 386.932C197.064 387.316 197.517 387.508 198.125 387.508C198.797 387.508 199.325 387.295 199.709 386.868C200.093 386.431 200.285 385.833 200.285 385.076V380.02H201.629V388.5H200.349V386.404L200.557 386.516C200.386 387.209 200.061 387.748 199.581 388.132C199.101 388.505 198.498 388.692 197.773 388.692ZM204.032 388.5V380.02H205.264L205.312 382.18L205.152 382.036C205.259 381.535 205.446 381.124 205.712 380.804C205.979 380.473 206.299 380.228 206.672 380.068C207.056 379.908 207.467 379.828 207.904 379.828C208.555 379.828 209.088 379.972 209.504 380.26C209.931 380.548 210.246 380.937 210.448 381.428C210.662 381.908 210.768 382.447 210.768 383.044V388.5H209.424V383.428C209.424 382.905 209.36 382.468 209.232 382.116C209.115 381.753 208.923 381.481 208.656 381.3C208.39 381.108 208.043 381.012 207.616 381.012C206.966 381.012 206.427 381.22 206 381.636C205.584 382.041 205.376 382.639 205.376 383.428V388.5H204.032ZM215.99 388.692C215.254 388.692 214.614 388.511 214.07 388.148C213.536 387.785 213.126 387.273 212.838 386.612C212.55 385.951 212.406 385.167 212.406 384.26C212.406 383.353 212.55 382.569 212.838 381.908C213.126 381.247 213.536 380.735 214.07 380.372C214.614 380.009 215.254 379.828 215.99 379.828C216.555 379.828 217.072 379.951 217.542 380.196C218.011 380.431 218.363 380.767 218.598 381.204V377.14H219.942V388.5H218.726L218.678 387.20C218.443 387.679 218.086 388.041 217.606 388.308C217.126 388.564 216.587 388.692 215.99 388.692ZM216.262 387.412C216.763 387.412 217.184 387.284 217.526 387.028C217.878 386.772 218.144 386.409 218.326 385.94C218.507 385.46 218.598 384.9 218.598 384.26C218.598 383.599 218.507 383.033 218.326 382.564C218.144 382.095 217.878 381.737 217.526 381.492C217.184 381.236 216.763 381.108 216.262 381.108C215.515 381.108 214.918 381.391 214.47 381.956C214.032 382.511 213.814 383.279 213.814 384.26C213.814 385.231 214.032 385.999 214.47 386.564C214.918 387.129 215.515 387.412 216.262 387.412ZM225.269 388.692C224.512 388.692 223.866 388.569 223.333 388.324C222.81 388.079 222.4 387.743 222.101 387.316C221.813 386.879 221.648 386.383 221.605 385.828L223.013 385.732C223.098 386.244 223.317 386.655 223.669 386.964C224.021 387.263 224.554 387.412 225.269 387.412C225.845 387.412 226.304 387.321 226.645 387.14C226.997 386.948 227.173 386.644 227.173 386.228C227.173 386.004 227.12 385.817 227.013 385.668C226.906 385.519 226.698 385.391 226.389 385.284C226.08 385.167 225.621 385.055 225.013 384.948C224.202 384.799 223.562 384.617 223.093 384.404C222.634 384.18 222.304 383.908 222.101 383.588C221.909 383.257 221.813 382.868 221.813 382.42C221.813 381.663 222.09 381.044 222.645 380.564C223.2 380.073 223.989 379.828 225.013 379.828C225.706 379.828 226.288 379.956 226.757 380.212C227.237 380.457 227.61 380.788 227.877 381.204C228.154 381.609 228.336 382.057 228.421 382.548L227.013 382.644C226.949 382.345 226.832 382.084 226.661 381.86C226.49 381.625 226.266 381.444 225.989 381.316C225.712 381.177 225.381 381.108 224.997 381.108C224.389 381.108 223.941 381.225 223.653 381.46C223.365 381.695 223.221 381.993 223.221 382.356C223.221 382.633 223.285 382.863 223.413 383.044C223.552 383.215 223.770 383.359 224.069 383.476C224.368 383.583 224.768 383.679 225.269 383.764C226.133 383.913 226.805 384.095 227.285 384.308C227.765 384.521 228.101 384.783 228.293 385.092C228.485 385.401 228.581 385.78 228.581 386.228C228.581 386.751 228.432 387.199 228.133 387.572C227.845 387.935 227.450 388.212 226.949 388.404C226.458 388.596 225.898 388.692 225.269 388.692Z"
-        fill="white"
-        fillOpacity="0.5"
-      />
-      <G opacity="0.5">
-        <Rect
-          x="333"
-          y="165.5"
-          width="172"
-          height="173"
-          rx="16"
-          fill="#FF9F0A"
-        />
-        <Rect
-          x="343"
-          y="176.5"
-          width="152"
-          height="152"
-          rx="76"
-          fill="#1A1A1A"
-        />
-      </G>
-    </Svg>
+    <Image
+      source={welcomeImage5}
+      style={styles.imageStyle}
+      resizeMode="cover"
+    />
   );
 };
 
-const images = [
+const originalImages = [
   WelcomeImage1, // BLUE
   WelcomeImage2, // PINK
   WelcomeImage3, // ORANGE
   WelcomeImage4, // GREEN
   WelcomeImage5, // SVG
 ];
+
+// Create infinite carousel by duplicating edge slides
+const images = [
+  originalImages[originalImages.length - 1], // Last image as first (for infinite left scroll)
+  ...originalImages,
+  originalImages[0], // First image as last (for infinite right scroll)
+];
+
+const ORIGINAL_LENGTH = originalImages.length;
 
 interface WelcomeImageCarouselProps {
   onPageChange?: (page: number) => void;
@@ -135,28 +96,74 @@ interface WelcomeImageCarouselProps {
 const WelcomeImageCarousel: React.FC<WelcomeImageCarouselProps> = ({
   onPageChange,
 }) => {
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const scrollX = useRef(new Animated.Value(0)).current;
+  // Start at index 1 (which is the real first image) to account for duplicated last image at index 0
+  const [currentIndex, setCurrentIndex] = useState(1);
+  const scrollX = useRef(new Animated.Value(-screenWidth)).current; // Start at -screenWidth
   const autoAdvanceTimer = useRef<NodeJS.Timeout>();
+  const isAnimating = useRef(false);
+
+  // Convert carousel index to logical index (0-4)
+  const getLogicalIndex = (carouselIndex: number) => {
+    if (carouselIndex === 0) return ORIGINAL_LENGTH - 1; // Duplicate last image
+    if (carouselIndex === images.length - 1) return 0; // Duplicate first image
+    return carouselIndex - 1; // Normal images
+  };
 
   console.log(
-    `🔍 CURRENT STATE: index=${currentIndex}, expected image=${["BLUE", "PINK", "ORANGE", "GREEN", "SVG"][currentIndex]}`,
+    `🔍 CURRENT STATE: carousel=${currentIndex}, logical=${getLogicalIndex(currentIndex)}, expected=${["IMAGE1", "IMAGE2", "IMAGE3", "IMAGE4", "IMAGE5"][getLogicalIndex(currentIndex)]}`,
   );
 
-  const goToSlide = (index: number) => {
+  const snapToPosition = (index: number, animated = true) => {
+    const targetPosition = -index * screenWidth;
     console.log(
-      `📍 Going to slide ${index} (${["BLUE", "PINK", "ORANGE", "GREEN", "SVG"][index]})`,
+      `📍 Snapping to carousel index ${index} (position: ${targetPosition})`,
     );
+
+    if (animated) {
+      isAnimating.current = true;
+      Animated.spring(scrollX, {
+        toValue: targetPosition,
+        useNativeDriver: true,
+        tension: 100,
+        friction: 8,
+      }).start(() => {
+        isAnimating.current = false;
+        handleInfiniteScroll(index);
+      });
+    } else {
+      scrollX.setValue(targetPosition);
+      isAnimating.current = false;
+    }
+  };
+
+  const handleInfiniteScroll = (index: number) => {
+    // Handle infinite scroll by jumping to the equivalent real position
+    if (index === 0) {
+      // We're showing the duplicate last image, jump to the real last image
+      console.log(
+        "🔄 Infinite scroll: jumping from duplicate last to real last",
+      );
+      setCurrentIndex(ORIGINAL_LENGTH);
+      scrollX.setValue(-ORIGINAL_LENGTH * screenWidth);
+    } else if (index === images.length - 1) {
+      // We're showing the duplicate first image, jump to the real first image
+      console.log(
+        "🔄 Infinite scroll: jumping from duplicate first to real first",
+      );
+      setCurrentIndex(1);
+      scrollX.setValue(-1 * screenWidth);
+    }
+  };
+
+  const goToSlide = (index: number) => {
+    const logicalIndex = getLogicalIndex(index);
+    console.log(
+      `📍 Going to carousel slide ${index} (logical: ${logicalIndex}, ${["IMAGE1", "IMAGE2", "IMAGE3", "IMAGE4", "IMAGE5"][logicalIndex]})`,
+    );
+
     setCurrentIndex(index);
-
-    Animated.spring(scrollX, {
-      toValue: -index * screenWidth,
-      useNativeDriver: true,
-      tension: 100,
-      friction: 8,
-    }).start();
-
-    onPageChange?.(index);
+    snapToPosition(index);
+    onPageChange?.(logicalIndex);
   };
 
   const startAutoAdvance = () => {
@@ -165,7 +172,14 @@ const WelcomeImageCarousel: React.FC<WelcomeImageCarouselProps> = ({
     }
 
     autoAdvanceTimer.current = setTimeout(() => {
-      const nextIndex = (currentIndex + 1) % images.length;
+      // Only block auto-advance if we're in the middle of an infinite scroll jump
+      if (isAnimating.current) {
+        // Retry auto-advance in a short time
+        setTimeout(() => startAutoAdvance(), 100);
+        return;
+      }
+
+      const nextIndex = currentIndex + 1;
       console.log(`⏰ Auto-advancing from ${currentIndex} to ${nextIndex}`);
       goToSlide(nextIndex);
     }, 5000);
@@ -188,6 +202,9 @@ const WelcomeImageCarousel: React.FC<WelcomeImageCarouselProps> = ({
     },
     onPanResponderGrant: () => {
       console.log("👆 Pan started");
+      // Stop any ongoing animations to make it immediately responsive
+      scrollX.stopAnimation();
+      isAnimating.current = false;
       stopAutoAdvance();
     },
     onPanResponderMove: (_, gestureState) => {
@@ -195,7 +212,7 @@ const WelcomeImageCarousel: React.FC<WelcomeImageCarouselProps> = ({
       scrollX.setValue(newValue);
     },
     onPanResponderRelease: (_, gestureState) => {
-      const swipeThreshold = screenWidth * 0.25; // Lower threshold for easier swiping
+      const swipeThreshold = screenWidth * 0.25;
       let nextIndex = currentIndex;
 
       console.log(
@@ -204,11 +221,11 @@ const WelcomeImageCarousel: React.FC<WelcomeImageCarouselProps> = ({
 
       if (gestureState.dx > swipeThreshold) {
         // Swiping right (previous)
-        nextIndex = currentIndex > 0 ? currentIndex - 1 : images.length - 1;
+        nextIndex = currentIndex - 1;
         console.log("◀️ Swiping to previous");
       } else if (gestureState.dx < -swipeThreshold) {
         // Swiping left (next)
-        nextIndex = currentIndex < images.length - 1 ? currentIndex + 1 : 0;
+        nextIndex = currentIndex + 1;
         console.log("▶️ Swiping to next");
       } else {
         console.log("⏸️ Not enough swipe distance, staying on current slide");
@@ -241,9 +258,16 @@ const WelcomeImageCarousel: React.FC<WelcomeImageCarouselProps> = ({
         {...panResponder.panHandlers}
       >
         {images.map((ImageComponent, index) => {
-          console.log(
-            `🖼️ Rendering slot ${index} for ${["BLUE", "PINK", "ORANGE", "GREEN", "SVG"][index]}`,
-          );
+          const logicalIndex = getLogicalIndex(index);
+          const label =
+            index === 0
+              ? "IMAGE5 (duplicate)"
+              : index === images.length - 1
+                ? "IMAGE1 (duplicate)"
+                : ["IMAGE1", "IMAGE2", "IMAGE3", "IMAGE4", "IMAGE5"][
+                    logicalIndex
+                  ];
+          console.log(`🖼️ Rendering slot ${index} for ${label}`);
           return (
             <View key={index} style={styles.slide}>
               <ImageComponent />
@@ -257,7 +281,7 @@ const WelcomeImageCarousel: React.FC<WelcomeImageCarouselProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    height: 320,
+    height: Math.min(screenHeight * 0.65, 650),
     width: screenWidth,
     overflow: "hidden",
   },
@@ -270,26 +294,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  placeholderCircle: {
-    width: 280,
-    height: 280,
-    borderRadius: 140,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  placeholderInner: {
-    width: 90,
-    height: 90,
-    borderRadius: 45,
-    backgroundColor: "#1A1A1A",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  placeholderDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: "#fff",
+  imageStyle: {
+    width: screenWidth,
+    height: Math.min(screenHeight * 0.63, 630),
+    borderRadius: 0,
   },
 });
 

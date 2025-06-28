@@ -20,16 +20,6 @@ type WelcomeScreenNavigationProp = StackNavigationProp<
 
 const { width } = Dimensions.get("window");
 
-// Waveform Component
-const Waveform = () => {
-  const bars = Array.from({ length: 50 }, (_, i) => {
-    const height = Math.random() * 40 + 10;
-    return <View key={i} style={[styles.waveformBar, { height: height }]} />;
-  });
-
-  return <View style={styles.waveformContainer}>{bars}</View>;
-};
-
 // Page Indicator
 const PageIndicator = ({ currentPage }: { currentPage: number }) => {
   return (
@@ -55,13 +45,9 @@ const WelcomeScreen = () => {
       <View style={styles.content}>
         {/* Image Carousel */}
         <WelcomeImageCarousel onPageChange={setCurrentPage} />
+      </View>
 
-        {/* Waveform */}
-        <Waveform />
-
-        {/* Main Text */}
-        <Text style={styles.mainText}>Make your own</Text>
-
+      <View style={styles.middleSection}>
         {/* Page Indicator */}
         <PageIndicator currentPage={currentPage} />
       </View>
@@ -106,43 +92,25 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
-    justifyContent: "center",
+    justifyContent: "flex-start",
     alignItems: "center",
-    paddingHorizontal: 24,
+    paddingTop: 40,
   },
-  waveformContainer: {
-    flexDirection: "row",
+  middleSection: {
     alignItems: "center",
-    justifyContent: "center",
-    height: 60,
-    marginBottom: 40,
-    paddingHorizontal: 20,
-  },
-  waveformBar: {
-    width: 3,
-    backgroundColor: "#666666",
-    marginHorizontal: 1,
-    borderRadius: 1.5,
-  },
-  mainText: {
-    fontSize: 32,
-    fontWeight: "600",
-    color: "#ffffff",
-    marginBottom: 40,
-    textAlign: "center",
+    paddingVertical: 30,
   },
   pageIndicator: {
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
-    marginBottom: 60,
   },
   dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: "#333333",
-    marginHorizontal: 6,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: "#444444",
+    marginHorizontal: 8,
   },
   activeDot: {
     backgroundColor: "#ffffff",
