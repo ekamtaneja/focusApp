@@ -80,13 +80,6 @@ const originalImages = [
   WelcomeImage5, // SVG
 ];
 
-// Create infinite carousel by duplicating edge slides
-const images = [
-  originalImages[originalImages.length - 1], // Last image as first (for infinite left scroll)
-  ...originalImages,
-  originalImages[0], // First image as last (for infinite right scroll)
-];
-
 const ORIGINAL_LENGTH = originalImages.length;
 
 interface WelcomeImageCarouselProps {
@@ -96,73 +89,96 @@ interface WelcomeImageCarouselProps {
 const WelcomeImageCarousel: React.FC<WelcomeImageCarouselProps> = ({
   onPageChange,
 }) => {
-  // Start at index 1 (which is the real first image) to account for duplicated last image at index 0
-  const [currentIndex, setCurrentIndex] = useState(1);
-  const scrollX = useRef(new Animated.Value(-screenWidth)).current; // Start at -screenWidth
+  // Start at index 0 (first real image) for fade carousel
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [nextIndex, setNextIndex] = useState(-1);
+  const currentOpacity = useRef(new Animated.Value(1)).current;
+  const nextOpacity = useRef(new Animated.Value(0)).current;
   const autoAdvanceTimer = useRef<NodeJS.Timeout>();
   const isAnimating = useRef(false);
+  const swipeProgress = useRef(0);
 
-  // Convert carousel index to logical index (0-4)
-  const getLogicalIndex = (carouselIndex: number) => {
-    if (carouselIndex === 0) return ORIGINAL_LENGTH - 1; // Duplicate last image
-    if (carouselIndex === images.length - 1) return 0; // Duplicate first image
-    return carouselIndex - 1; // Normal images
+  // Get the actual logical index (0-4) - no more duplicates needed
+  const getLogicalIndex = (index: number) => {
+    return (index + ORIGINAL_LENGTH) % ORIGINAL_LENGTH;
   };
 
   console.log(
-    `🔍 CURRENT STATE: carousel=${currentIndex}, logical=${getLogicalIndex(currentIndex)}, expected=${["IMAGE1", "IMAGE2", "IMAGE3", "IMAGE4", "IMAGE5"][getLogicalIndex(currentIndex)]}`,
+    `🔍 FADE CAROUSEL STATE: current=${currentIndex} (${["IMAGE1", "IMAGE2", "IMAGE3", "IMAGE4", "IMAGE5"][currentIndex]}), next=${nextIndex >= 0 ? nextIndex + " (" + ["IMAGE1", "IMAGE2", "IMAGE3", "IMAGE4", "IMAGE5"][nextIndex] + ")" : "none"}`,
   );
 
-  const snapToPosition = (index: number, animated = true) => {
-    const targetPosition = -index * screenWidth;
-    console.log(
-      `📍 Snapping to carousel index ${index} (position: ${targetPosition})`,
-    );
+  const fadeToIndex = (index: number, animated = true) => {
+    const normalizedIndex = getLogicalIndex(index);
+    console.log(`📍 Fading to image ${normalizedIndex + 1}`);
 
     if (animated) {
       isAnimating.current = true;
-      Animated.spring(scrollX, {
-        toValue: targetPosition,
-        useNativeDriver: true,
-        tension: 100,
-        friction: 8,
-      }).start(() => {
+
+      // Get current opacity values
+      const currentOpacityValue = (currentOpacity as any)._value || 1;
+      const nextOpacityValue = (nextOpacity as any)._value || 0;
+
+      // If we're already mostly faded to the target state, just snap
+      if (nextOpacityValue > 0.7 || currentOpacityValue < 0.3) {
+        console.log(`🎯 Snap to final state - no animation needed`);
+        setCurrentIndex(normalizedIndex);
+        setNextIndex(-1);
+        currentOpacity.setValue(1);
+        nextOpacity.setValue(0);
         isAnimating.current = false;
-        handleInfiniteScroll(index);
+        swipeProgress.current = 0;
+        return;
+      }
+
+      // Calculate dynamic duration based on remaining fade distance
+      const fadeDistance = Math.max(currentOpacityValue, 1 - nextOpacityValue);
+      const duration = Math.max(fadeDistance * 300, 100); // Min 100ms, max 300ms
+
+      console.log(`🎬 Completing transition with animation`);
+      console.log(
+        `🎭 Animation from current:${currentOpacityValue.toFixed(2)}, next:${nextOpacityValue.toFixed(2)}, duration:${duration}ms`,
+      );
+
+      // Fade out current image and fade in new image
+      Animated.parallel([
+        Animated.timing(currentOpacity, {
+          toValue: 0,
+          duration: duration,
+          useNativeDriver: true,
+        }),
+        Animated.timing(nextOpacity, {
+          toValue: 1,
+          duration: duration,
+          useNativeDriver: true,
+        }),
+      ]).start(() => {
+        // Swap the images after animation
+        setCurrentIndex(normalizedIndex);
+        setNextIndex(-1);
+        currentOpacity.setValue(1);
+        nextOpacity.setValue(0);
+        isAnimating.current = false;
+        swipeProgress.current = 0;
       });
     } else {
-      scrollX.setValue(targetPosition);
+      setCurrentIndex(normalizedIndex);
+      setNextIndex(-1);
+      currentOpacity.setValue(1);
+      nextOpacity.setValue(0);
       isAnimating.current = false;
+      swipeProgress.current = 0;
     }
   };
 
-  const handleInfiniteScroll = (index: number) => {
-    // Handle infinite scroll by jumping to the equivalent real position
-    if (index === 0) {
-      // We're showing the duplicate last image, jump to the real last image
-      console.log(
-        "🔄 Infinite scroll: jumping from duplicate last to real last",
-      );
-      setCurrentIndex(ORIGINAL_LENGTH);
-      scrollX.setValue(-ORIGINAL_LENGTH * screenWidth);
-    } else if (index === images.length - 1) {
-      // We're showing the duplicate first image, jump to the real first image
-      console.log(
-        "🔄 Infinite scroll: jumping from duplicate first to real first",
-      );
-      setCurrentIndex(1);
-      scrollX.setValue(-1 * screenWidth);
-    }
-  };
-
-  const goToSlide = (index: number) => {
-    const logicalIndex = getLogicalIndex(index);
+  const goToSlide = (targetIndex: number) => {
+    const logicalIndex = getLogicalIndex(targetIndex);
     console.log(
-      `📍 Going to carousel slide ${index} (logical: ${logicalIndex}, ${["IMAGE1", "IMAGE2", "IMAGE3", "IMAGE4", "IMAGE5"][logicalIndex]})`,
+      `📍 Going to slide ${targetIndex} (logical: ${logicalIndex}, ${["IMAGE1", "IMAGE2", "IMAGE3", "IMAGE4", "IMAGE5"][logicalIndex]})`,
     );
 
-    setCurrentIndex(index);
-    snapToPosition(index);
+    // Set up the next image to fade in
+    setNextIndex(logicalIndex);
+    fadeToIndex(targetIndex);
     onPageChange?.(logicalIndex);
   };
 
@@ -172,16 +188,15 @@ const WelcomeImageCarousel: React.FC<WelcomeImageCarouselProps> = ({
     }
 
     autoAdvanceTimer.current = setTimeout(() => {
-      // Only block auto-advance if we're in the middle of an infinite scroll jump
       if (isAnimating.current) {
         // Retry auto-advance in a short time
         setTimeout(() => startAutoAdvance(), 100);
         return;
       }
 
-      const nextIndex = currentIndex + 1;
-      console.log(`⏰ Auto-advancing from ${currentIndex} to ${nextIndex}`);
-      goToSlide(nextIndex);
+      const nextIdx = currentIndex + 1;
+      console.log(`⏰ Auto-advancing from ${currentIndex} to ${nextIdx}`);
+      goToSlide(nextIdx);
     }, 5000);
   };
 
@@ -201,42 +216,106 @@ const WelcomeImageCarousel: React.FC<WelcomeImageCarouselProps> = ({
       );
     },
     onPanResponderGrant: () => {
-      console.log("👆 Pan started");
-      // Stop any ongoing animations to make it immediately responsive
-      scrollX.stopAnimation();
+      console.log("👆 Pan started - fade mode");
+      currentOpacity.stopAnimation();
+      nextOpacity.stopAnimation();
       isAnimating.current = false;
       stopAutoAdvance();
     },
     onPanResponderMove: (_, gestureState) => {
-      const newValue = gestureState.dx - currentIndex * screenWidth;
-      scrollX.setValue(newValue);
+      const swipeDistance = Math.abs(gestureState.dx);
+      const maxSwipeDistance = screenWidth * 0.5; // Halfway point
+      const progress = Math.min(swipeDistance / maxSwipeDistance, 1);
+
+      swipeProgress.current = progress;
+
+      // Determine next image based on swipe direction
+      let targetNextIndex;
+      if (gestureState.dx > 0) {
+        // Swiping right (previous)
+        targetNextIndex = getLogicalIndex(currentIndex - 1);
+      } else {
+        // Swiping left (next)
+        targetNextIndex = getLogicalIndex(currentIndex + 1);
+      }
+
+      // Set next image if not already set
+      if (nextIndex !== targetNextIndex) {
+        setNextIndex(targetNextIndex);
+      }
+
+      // Calculate opacity based on progress
+      if (progress <= 0.5) {
+        // First half: fade out current image
+        const fadeOutProgress = progress * 2; // 0 to 1
+        currentOpacity.setValue(1 - fadeOutProgress);
+        nextOpacity.setValue(0);
+      } else {
+        // Second half: fade in next image
+        const fadeInProgress = (progress - 0.5) * 2; // 0 to 1
+        currentOpacity.setValue(0);
+        nextOpacity.setValue(fadeInProgress);
+      }
     },
     onPanResponderRelease: (_, gestureState) => {
       const swipeThreshold = screenWidth * 0.25;
-      let nextIndex = currentIndex;
+      const progress = swipeProgress.current;
 
       console.log(
-        `👆 Pan released: dx=${gestureState.dx}, threshold=${swipeThreshold}`,
+        `👆 Pan released: dx=${gestureState.dx}, progress=${progress}, threshold=${swipeThreshold}`,
       );
 
-      if (gestureState.dx > swipeThreshold) {
-        // Swiping right (previous)
-        nextIndex = currentIndex - 1;
-        console.log("◀️ Swiping to previous");
-      } else if (gestureState.dx < -swipeThreshold) {
-        // Swiping left (next)
-        nextIndex = currentIndex + 1;
-        console.log("▶️ Swiping to next");
+      if (Math.abs(gestureState.dx) > swipeThreshold || progress > 0.5) {
+        // Complete the transition
+        let targetIndex;
+        if (gestureState.dx > 0) {
+          // Swiping right (previous)
+          targetIndex = currentIndex - 1;
+          console.log("◀️ Completing swipe to previous");
+        } else {
+          // Swiping left (next)
+          targetIndex = currentIndex + 1;
+          console.log("▶️ Completing swipe to next");
+        }
+        goToSlide(targetIndex);
       } else {
-        console.log("⏸️ Not enough swipe distance, staying on current slide");
+        // Snap back to current image
+        console.log("⏸️ Snapping back to current image");
+        setNextIndex(-1);
+        Animated.parallel([
+          Animated.timing(currentOpacity, {
+            toValue: 1,
+            duration: 200,
+            useNativeDriver: true,
+          }),
+          Animated.timing(nextOpacity, {
+            toValue: 0,
+            duration: 200,
+            useNativeDriver: true,
+          }),
+        ]).start();
+        swipeProgress.current = 0;
       }
 
-      goToSlide(nextIndex);
       startAutoAdvance();
     },
     onPanResponderTerminate: () => {
-      console.log("🛑 Pan terminated");
-      goToSlide(currentIndex);
+      console.log("🛑 Pan terminated - fade mode");
+      // Snap back to current image
+      setNextIndex(-1);
+      Animated.parallel([
+        Animated.timing(currentOpacity, {
+          toValue: 1,
+          duration: 200,
+          useNativeDriver: true,
+        }),
+        Animated.timing(nextOpacity, {
+          toValue: 0,
+          duration: 200,
+          useNativeDriver: true,
+        }),
+      ]).start();
+      swipeProgress.current = 0;
       startAutoAdvance();
     },
   });
@@ -246,35 +325,38 @@ const WelcomeImageCarousel: React.FC<WelcomeImageCarouselProps> = ({
     return () => stopAutoAdvance();
   }, [currentIndex]);
 
+  // Initialize with first image
+  useEffect(() => {
+    onPageChange?.(currentIndex);
+  }, []);
+
   return (
-    <View style={styles.container}>
+    <View style={styles.container} {...panResponder.panHandlers}>
+      {/* Current Image */}
       <Animated.View
         style={[
-          styles.slider,
+          styles.imageContainer,
           {
-            transform: [{ translateX: scrollX }],
+            opacity: currentOpacity,
           },
         ]}
-        {...panResponder.panHandlers}
       >
-        {images.map((ImageComponent, index) => {
-          const logicalIndex = getLogicalIndex(index);
-          const label =
-            index === 0
-              ? "IMAGE5 (duplicate)"
-              : index === images.length - 1
-                ? "IMAGE1 (duplicate)"
-                : ["IMAGE1", "IMAGE2", "IMAGE3", "IMAGE4", "IMAGE5"][
-                    logicalIndex
-                  ];
-          console.log(`🖼️ Rendering slot ${index} for ${label}`);
-          return (
-            <View key={index} style={styles.slide}>
-              <ImageComponent />
-            </View>
-          );
-        })}
+        {React.createElement(originalImages[currentIndex])}
       </Animated.View>
+
+      {/* Next Image (only visible during transition) */}
+      {nextIndex >= 0 && (
+        <Animated.View
+          style={[
+            styles.imageContainer,
+            {
+              opacity: nextOpacity,
+            },
+          ]}
+        >
+          {React.createElement(originalImages[nextIndex])}
+        </Animated.View>
+      )}
     </View>
   );
 };
@@ -284,13 +366,14 @@ const styles = StyleSheet.create({
     height: Math.min(screenHeight * 0.65, 650),
     width: screenWidth,
     overflow: "hidden",
+    position: "relative",
   },
-  slider: {
-    flexDirection: "row",
-    width: screenWidth * images.length,
-  },
-  slide: {
+  imageContainer: {
+    position: "absolute",
+    top: 0,
+    left: 0,
     width: screenWidth,
+    height: Math.min(screenHeight * 0.65, 650),
     justifyContent: "center",
     alignItems: "center",
   },
