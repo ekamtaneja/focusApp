@@ -7,16 +7,12 @@ import {
   Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { supabase } from "../../lib/supabase";
 import { useNavigation } from "@react-navigation/native";
 import { StackNavigationProp } from "@react-navigation/stack";
 import { AuthStackParamList } from "../../navigation/AuthStack";
-import {
-  GoogleSignin,
-  GoogleSigninButton,
-  statusCodes,
-} from "@react-native-google-signin/google-signin";
+
 import { Ionicons } from "@expo/vector-icons";
 
 type SignupScreenNavigationProp = StackNavigationProp<
@@ -68,69 +64,6 @@ const SignupScreen = () => {
     }
   }
 
-  useEffect(() => {
-    GoogleSignin.configure({
-      scopes: ["https://www.googleapis.com/auth/drive.readonly"],
-      webClientId:
-        "1240468307-8us82kpehth6v5smaftb72ocu1s1u3t5.apps.googleusercontent.com",
-      // androidClientId:
-      //   "1240468307-jb55ru80k2r3k9r2p787lfrnhqi813e9.apps.googleusercontent.com",
-      iosClientId:
-        "1240468307-itnkl9coadreveebjibkq389o4c81419.apps.googleusercontent.com",
-    });
-  }, []);
-
-  async function signUpWithGoogle() {
-    try {
-      await GoogleSignin.hasPlayServices();
-      const userInfo = await GoogleSignin.signIn();
-
-      console.log("📱 Google Sign Up Response:", userInfo);
-
-      // Check different possible response structures
-      let idToken = null;
-      if (userInfo.data?.idToken) {
-        idToken = userInfo.data.idToken;
-      } else if ((userInfo as any).idToken) {
-        idToken = (userInfo as any).idToken;
-      }
-
-      if (idToken) {
-        console.log("🔑 ID Token found, signing up to Supabase...");
-        const { data, error } = await supabase.auth.signInWithIdToken({
-          provider: "google",
-          token: idToken,
-        });
-
-        if (error) {
-          console.error("❌ Supabase auth error:", error);
-          throw error;
-        }
-
-        console.log("✅ Successfully signed up to Supabase");
-        // Redux will automatically handle navigation when auth state changes
-      } else {
-        console.error("❌ No ID token found in response:", userInfo);
-        throw new Error("No ID token present in Google sign-up response!");
-      }
-    } catch (error: any) {
-      console.error("Google Sign In Error:", error);
-      if (error.code === statusCodes.SIGN_IN_CANCELLED) {
-        // user cancelled the login flow
-        Alert.alert("Cancelled", "Google sign in was cancelled");
-      } else if (error.code === statusCodes.IN_PROGRESS) {
-        // operation (e.g. sign in) is in progress already
-        Alert.alert("In Progress", "Sign in is already in progress");
-      } else if (error.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
-        // play services not available or outdated
-        Alert.alert("Error", "Play services not available or outdated");
-      } else {
-        // some other error happened
-        Alert.alert("Error", error.message || "An unexpected error occurred");
-      }
-    }
-  }
-
   async function signUpWithApple() {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "apple",
@@ -175,24 +108,6 @@ const SignupScreen = () => {
           <Text style={styles.buttonText}>
             {loading ? "Creating Account..." : "Sign Up"}
           </Text>
-        </TouchableOpacity>
-
-        <View style={styles.divider}>
-          <View style={styles.dividerLine} />
-          <Text style={styles.dividerText}>or</Text>
-          <View style={styles.dividerLine} />
-        </View>
-
-        <View style={styles.googleButtonContainer}>
-          <GoogleSigninButton
-            size={GoogleSigninButton.Size.Wide}
-            color={GoogleSigninButton.Color.Dark}
-            onPress={signUpWithGoogle}
-          />
-        </View>
-
-        <TouchableOpacity style={styles.button} onPress={signUpWithApple}>
-          <Text style={styles.buttonText}>Sign up with Apple</Text>
         </TouchableOpacity>
 
         <TouchableOpacity onPress={() => navigation.navigate("Login")}>
@@ -245,24 +160,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginTop: 10,
   },
-  divider: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginVertical: 10,
-  },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: "#ddd",
-  },
-  dividerText: {
-    marginHorizontal: 10,
-    color: "#64748b",
-  },
-  googleButtonContainer: {
-    alignItems: "center",
-    marginVertical: 10,
-  },
+
   backButton: {
     marginTop: 10,
     marginLeft: 8,

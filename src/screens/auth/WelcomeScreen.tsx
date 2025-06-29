@@ -5,13 +5,19 @@ import {
   TouchableOpacity,
   StatusBar,
   Dimensions,
+  Alert,
 } from "react-native";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigation } from "@react-navigation/native";
 import { StackNavigationProp } from "@react-navigation/stack";
 import { AuthStackParamList } from "../../navigation/AuthStack";
 import { Ionicons } from "@expo/vector-icons";
 import WelcomeImageCarousel from "../../components/WelcomeImageCarousel";
+import {
+  GoogleSignin,
+  statusCodes,
+} from "@react-native-google-signin/google-signin";
+import { supabase } from "../../lib/supabase";
 
 type WelcomeScreenNavigationProp = StackNavigationProp<
   AuthStackParamList,
@@ -38,6 +44,81 @@ const WelcomeScreen = () => {
   const navigation = useNavigation<WelcomeScreenNavigationProp>();
   const [currentPage, setCurrentPage] = useState(0);
 
+  useEffect(() => {
+    GoogleSignin.configure({
+      scopes: ["https://www.googleapis.com/auth/drive.readonly"],
+      webClientId:
+        "1240468307-8us82kpehth6v5smaftb72ocu1s1u3t5.apps.googleusercontent.com",
+      iosClientId:
+        "1240468307-itnkl9coadreveebjibkq389o4c81419.apps.googleusercontent.com",
+    });
+  }, []);
+
+  async function signInWithGoogle() {
+    try {
+      await GoogleSignin.hasPlayServices();
+      const userInfo = await GoogleSignin.signIn();
+
+      console.log("📱 Google Sign In Response:", userInfo);
+
+      // Check different possible response structures
+      let idToken = null;
+      if (userInfo.data?.idToken) {
+        idToken = userInfo.data.idToken;
+      } else if ((userInfo as any).idToken) {
+        idToken = (userInfo as any).idToken;
+      }
+
+      if (idToken) {
+        console.log("🔑 ID Token found, signing in to Supabase...");
+        const { data, error } = await supabase.auth.signInWithIdToken({
+          provider: "google",
+          token: idToken,
+        });
+
+        if (error) {
+          console.error("❌ Supabase auth error:", error);
+          throw error;
+        }
+
+        console.log("✅ Successfully signed in with Google");
+        // Redux will automatically handle navigation when auth state changes
+      } else {
+        console.error("❌ No ID token found in response:", userInfo);
+        throw new Error("No ID token present in Google sign-in response!");
+      }
+    } catch (error: any) {
+      console.error("Google Sign In Error:", error);
+      if (error.code === statusCodes.SIGN_IN_CANCELLED) {
+        // user cancelled the login flow
+        Alert.alert("Cancelled", "Google sign in was cancelled");
+      } else if (error.code === statusCodes.IN_PROGRESS) {
+        // operation (e.g. sign in) is in progress already
+        Alert.alert("In Progress", "Sign in is already in progress");
+      } else if (error.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
+        // play services not available or outdated
+        Alert.alert("Error", "Play services not available or outdated");
+      } else {
+        // some other error happened
+        Alert.alert("Error", error.message || "An unexpected error occurred");
+      }
+    }
+  }
+
+  async function signInWithApple() {
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "apple",
+      });
+      if (error) {
+        Alert.alert("Error", error.message);
+      }
+    } catch (error: any) {
+      console.error("Apple Sign In Error:", error);
+      Alert.alert("Error", error.message || "An unexpected error occurred");
+    }
+  }
+
   return (
     <View style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor="black" />
@@ -63,11 +144,17 @@ const WelcomeScreen = () => {
 
         {/* Social Login Buttons */}
         <View style={styles.socialButtonsContainer}>
-          <TouchableOpacity style={styles.socialButton}>
+          <TouchableOpacity
+            style={styles.socialButton}
+            onPress={signInWithApple}
+          >
             <Ionicons name="logo-apple" size={24} color="white" />
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.socialButton}>
+          <TouchableOpacity
+            style={styles.socialButton}
+            onPress={signInWithGoogle}
+          >
             <Ionicons name="logo-google" size={24} color="white" />
           </TouchableOpacity>
         </View>
