@@ -98,6 +98,11 @@ const WelcomeImageCarousel: React.FC<WelcomeImageCarouselProps> = ({
   const isAnimating = useRef(false);
   const swipeProgress = useRef(0);
 
+  // Create opacity values for all images to avoid recreating them
+  const imageOpacities = useRef(
+    originalImages.map((_, index) => new Animated.Value(index === 0 ? 1 : 0)),
+  ).current;
+
   // Get the actual logical index (0-4) - no more duplicates needed
   const getLogicalIndex = (index: number) => {
     return (index + ORIGINAL_LENGTH) % ORIGINAL_LENGTH;
@@ -115,16 +120,21 @@ const WelcomeImageCarousel: React.FC<WelcomeImageCarouselProps> = ({
       isAnimating.current = true;
 
       // Get current opacity values
-      const currentOpacityValue = (currentOpacity as any)._value || 1;
-      const nextOpacityValue = (nextOpacity as any)._value || 0;
+      const currentOpacityValue =
+        (imageOpacities[currentIndex] as any)._value || 1;
+      const nextOpacityValue =
+        (imageOpacities[normalizedIndex] as any)._value || 0;
 
       // If we're already mostly faded to the target state, just snap
       if (nextOpacityValue > 0.7 || currentOpacityValue < 0.3) {
         console.log(`🎯 Snap to final state - no animation needed`);
+        // Hide all images first
+        imageOpacities.forEach((opacity, idx) => {
+          opacity.setValue(idx === normalizedIndex ? 1 : 0);
+        });
+
         setCurrentIndex(normalizedIndex);
         setNextIndex(-1);
-        currentOpacity.setValue(1);
-        nextOpacity.setValue(0);
         isAnimating.current = false;
         swipeProgress.current = 0;
         return;
@@ -132,7 +142,7 @@ const WelcomeImageCarousel: React.FC<WelcomeImageCarouselProps> = ({
 
       // Calculate dynamic duration based on remaining fade distance
       const fadeDistance = Math.max(currentOpacityValue, 1 - nextOpacityValue);
-      const duration = Math.max(fadeDistance * 300, 100); // Min 100ms, max 300ms
+      const duration = Math.max(Math.min(fadeDistance * 250, 250), 80); // Min 80ms, max 250ms
 
       console.log(`🎬 Completing transition with animation`);
       console.log(
@@ -141,30 +151,35 @@ const WelcomeImageCarousel: React.FC<WelcomeImageCarouselProps> = ({
 
       // Fade out current image and fade in new image
       Animated.parallel([
-        Animated.timing(currentOpacity, {
+        Animated.timing(imageOpacities[currentIndex], {
           toValue: 0,
           duration: duration,
           useNativeDriver: true,
         }),
-        Animated.timing(nextOpacity, {
+        Animated.timing(imageOpacities[normalizedIndex], {
           toValue: 1,
           duration: duration,
           useNativeDriver: true,
         }),
       ]).start(() => {
-        // Swap the images after animation
+        // Ensure only the target image is visible
+        imageOpacities.forEach((opacity, idx) => {
+          opacity.setValue(idx === normalizedIndex ? 1 : 0);
+        });
+
         setCurrentIndex(normalizedIndex);
         setNextIndex(-1);
-        currentOpacity.setValue(1);
-        nextOpacity.setValue(0);
         isAnimating.current = false;
         swipeProgress.current = 0;
       });
     } else {
+      // Snap to final state immediately
+      imageOpacities.forEach((opacity, idx) => {
+        opacity.setValue(idx === normalizedIndex ? 1 : 0);
+      });
+
       setCurrentIndex(normalizedIndex);
       setNextIndex(-1);
-      currentOpacity.setValue(1);
-      nextOpacity.setValue(0);
       isAnimating.current = false;
       swipeProgress.current = 0;
     }
@@ -175,6 +190,12 @@ const WelcomeImageCarousel: React.FC<WelcomeImageCarouselProps> = ({
     console.log(
       `📍 Going to slide ${targetIndex} (logical: ${logicalIndex}, ${["IMAGE1", "IMAGE2", "IMAGE3", "IMAGE4", "IMAGE5"][logicalIndex]})`,
     );
+
+    // Don't transition if we're already on the target image
+    if (logicalIndex === currentIndex) {
+      console.log("🚫 Already on target image, skipping transition");
+      return;
+    }
 
     // Set up the next image to fade in
     setNextIndex(logicalIndex);
@@ -217,12 +238,25 @@ const WelcomeImageCarousel: React.FC<WelcomeImageCarouselProps> = ({
     },
     onPanResponderGrant: () => {
       console.log("👆 Pan started - fade mode");
-      currentOpacity.stopAnimation();
-      nextOpacity.stopAnimation();
+      // Stop all animations
+      imageOpacities.forEach((opacity) => opacity.stopAnimation());
       isAnimating.current = false;
       stopAutoAdvance();
+
+      // Reset to clean state if no transition was in progress
+      if (nextIndex === -1) {
+        imageOpacities.forEach((opacity, idx) => {
+          opacity.setValue(idx === currentIndex ? 1 : 0);
+        });
+        swipeProgress.current = 0;
+      }
     },
     onPanResponderMove: (_, gestureState) => {
+      // Minimum movement to start showing next image
+      if (Math.abs(gestureState.dx) < 10) {
+        return;
+      }
+
       const swipeDistance = Math.abs(gestureState.dx);
       const maxSwipeDistance = screenWidth * 0.5; // Halfway point
       const progress = Math.min(swipeDistance / maxSwipeDistance, 1);
@@ -239,22 +273,27 @@ const WelcomeImageCarousel: React.FC<WelcomeImageCarouselProps> = ({
         targetNextIndex = getLogicalIndex(currentIndex + 1);
       }
 
-      // Set next image if not already set
-      if (nextIndex !== targetNextIndex) {
+      // Set next image if not already set or if direction changed
+      // But never set next to be the same as current to avoid duplicate renders
+      if (nextIndex !== targetNextIndex && targetNextIndex !== currentIndex) {
         setNextIndex(targetNextIndex);
       }
 
-      // Calculate opacity based on progress
+      // Calculate opacity based on progress with smoother curves
       if (progress <= 0.5) {
         // First half: fade out current image
         const fadeOutProgress = progress * 2; // 0 to 1
-        currentOpacity.setValue(1 - fadeOutProgress);
-        nextOpacity.setValue(0);
+        imageOpacities[currentIndex].setValue(Math.max(1 - fadeOutProgress, 0));
+        if (targetNextIndex !== currentIndex) {
+          imageOpacities[targetNextIndex].setValue(0);
+        }
       } else {
         // Second half: fade in next image
         const fadeInProgress = (progress - 0.5) * 2; // 0 to 1
-        currentOpacity.setValue(0);
-        nextOpacity.setValue(fadeInProgress);
+        imageOpacities[currentIndex].setValue(0);
+        if (targetNextIndex !== currentIndex) {
+          imageOpacities[targetNextIndex].setValue(Math.min(fadeInProgress, 1));
+        }
       }
     },
     onPanResponderRelease: (_, gestureState) => {
@@ -281,42 +320,111 @@ const WelcomeImageCarousel: React.FC<WelcomeImageCarouselProps> = ({
       } else {
         // Snap back to current image
         console.log("⏸️ Snapping back to current image");
-        setNextIndex(-1);
-        Animated.parallel([
-          Animated.timing(currentOpacity, {
+        isAnimating.current = true;
+
+        // Get current opacity values for smooth snap-back
+        const currentOpacityValue =
+          (imageOpacities[currentIndex] as any)._value || 1;
+        const nextOpacityValue =
+          nextIndex >= 0 ? (imageOpacities[nextIndex] as any)._value || 0 : 0;
+
+        // Calculate snap-back duration based on how far we are from original state
+        const snapBackDuration = Math.max(
+          (1 - currentOpacityValue + nextOpacityValue) * 200,
+          100,
+        );
+
+        console.log(
+          `🔄 Snap back animation: current=${currentOpacityValue.toFixed(2)}, next=${nextOpacityValue.toFixed(2)}, duration=${snapBackDuration}ms`,
+        );
+
+        const animations = [
+          Animated.timing(imageOpacities[currentIndex], {
             toValue: 1,
-            duration: 200,
+            duration: snapBackDuration,
             useNativeDriver: true,
           }),
-          Animated.timing(nextOpacity, {
-            toValue: 0,
-            duration: 200,
-            useNativeDriver: true,
-          }),
-        ]).start();
-        swipeProgress.current = 0;
+        ];
+
+        if (nextIndex >= 0) {
+          animations.push(
+            Animated.timing(imageOpacities[nextIndex], {
+              toValue: 0,
+              duration: snapBackDuration,
+              useNativeDriver: true,
+            }),
+          );
+        }
+
+        Animated.parallel(animations).start(() => {
+          // Ensure only current image is visible
+          imageOpacities.forEach((opacity, idx) => {
+            opacity.setValue(idx === currentIndex ? 1 : 0);
+          });
+
+          setNextIndex(-1);
+          isAnimating.current = false;
+          swipeProgress.current = 0;
+        });
       }
 
-      startAutoAdvance();
+      // Delay auto-advance restart to avoid interference with snap-back animation
+      setTimeout(() => {
+        if (!isAnimating.current) {
+          startAutoAdvance();
+        }
+      }, 100);
     },
     onPanResponderTerminate: () => {
       console.log("🛑 Pan terminated - fade mode");
-      // Snap back to current image
-      setNextIndex(-1);
-      Animated.parallel([
-        Animated.timing(currentOpacity, {
+      // Snap back to current image with improved logic
+      isAnimating.current = true;
+
+      // Get current opacity values for smooth snap-back
+      const currentOpacityValue =
+        (imageOpacities[currentIndex] as any)._value || 1;
+      const nextOpacityValue =
+        nextIndex >= 0 ? (imageOpacities[nextIndex] as any)._value || 0 : 0;
+
+      // Calculate snap-back duration based on how far we are from original state
+      const snapBackDuration = Math.max(
+        (1 - currentOpacityValue + nextOpacityValue) * 200,
+        100,
+      );
+
+      console.log(
+        `🔄 Terminate snap back: current=${currentOpacityValue.toFixed(2)}, next=${nextOpacityValue.toFixed(2)}, duration=${snapBackDuration}ms`,
+      );
+
+      const animations = [
+        Animated.timing(imageOpacities[currentIndex], {
           toValue: 1,
-          duration: 200,
+          duration: snapBackDuration,
           useNativeDriver: true,
         }),
-        Animated.timing(nextOpacity, {
-          toValue: 0,
-          duration: 200,
-          useNativeDriver: true,
-        }),
-      ]).start();
-      swipeProgress.current = 0;
-      startAutoAdvance();
+      ];
+
+      if (nextIndex >= 0) {
+        animations.push(
+          Animated.timing(imageOpacities[nextIndex], {
+            toValue: 0,
+            duration: snapBackDuration,
+            useNativeDriver: true,
+          }),
+        );
+      }
+
+      Animated.parallel(animations).start(() => {
+        // Ensure only current image is visible
+        imageOpacities.forEach((opacity, idx) => {
+          opacity.setValue(idx === currentIndex ? 1 : 0);
+        });
+
+        setNextIndex(-1);
+        isAnimating.current = false;
+        swipeProgress.current = 0;
+        startAutoAdvance();
+      });
     },
   });
 
@@ -332,31 +440,22 @@ const WelcomeImageCarousel: React.FC<WelcomeImageCarouselProps> = ({
 
   return (
     <View style={styles.container} {...panResponder.panHandlers}>
-      {/* Current Image */}
-      <Animated.View
-        style={[
-          styles.imageContainer,
-          {
-            opacity: currentOpacity,
-          },
-        ]}
-      >
-        {React.createElement(originalImages[currentIndex])}
-      </Animated.View>
-
-      {/* Next Image (only visible during transition) */}
-      {nextIndex >= 0 && (
-        <Animated.View
-          style={[
-            styles.imageContainer,
-            {
-              opacity: nextOpacity,
-            },
-          ]}
-        >
-          {React.createElement(originalImages[nextIndex])}
-        </Animated.View>
-      )}
+      {/* Render all images with stable opacity values */}
+      {originalImages.map((ImageComponent, index) => {
+        return (
+          <Animated.View
+            key={index}
+            style={[
+              styles.imageContainer,
+              {
+                opacity: imageOpacities[index],
+              },
+            ]}
+          >
+            {React.createElement(ImageComponent)}
+          </Animated.View>
+        );
+      })}
     </View>
   );
 };
