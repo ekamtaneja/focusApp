@@ -3,11 +3,13 @@ import { createStackNavigator } from "@react-navigation/stack";
 import WelcomeScreen from "../screens/auth/WelcomeScreen";
 import LoginScreen from "../screens/auth/LoginScreen";
 import SignupScreen from "../screens/auth/SignupScreen";
+import EmailInputScreen from "../screens/auth/EmailInputScreen";
 
 export type AuthStackParamList = {
   Welcome: undefined;
   Login: undefined;
-  Signup: undefined;
+  Signup: { email: string };
+  EmailInput: undefined;
 };
 
 const Stack = createStackNavigator<AuthStackParamList>();
@@ -74,6 +76,7 @@ export default function AuthStack() {
         }}
       />
       <Stack.Screen name="Login" component={LoginScreen} />
+      <Stack.Screen name="EmailInput" component={EmailInputScreen} />
       <Stack.Screen name="Signup" component={SignupScreen} />
     </Stack.Navigator>
   );

@@ -137,7 +137,7 @@ const WelcomeScreen = () => {
         {/* Sign up with Email Button */}
         <TouchableOpacity
           style={styles.emailButton}
-          onPress={() => navigation.navigate("Signup")}
+          onPress={() => navigation.navigate("EmailInput")}
         >
           <Text style={styles.emailButtonText}>Sign up with Email</Text>
         </TouchableOpacity>

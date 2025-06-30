@@ -5,14 +5,16 @@ import {
   TouchableOpacity,
   TextInput,
   Alert,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import React, { useState } from "react";
 import { supabase } from "../../lib/supabase";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useRoute } from "@react-navigation/native";
 import { StackNavigationProp } from "@react-navigation/stack";
 import { AuthStackParamList } from "../../navigation/AuthStack";
-
+import { RouteProp } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 
 type SignupScreenNavigationProp = StackNavigationProp<
@@ -20,11 +22,16 @@ type SignupScreenNavigationProp = StackNavigationProp<
   "Signup"
 >;
 
+type SignupScreenRouteProp = RouteProp<AuthStackParamList, "Signup">;
+
 const SignupScreen = () => {
-  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const navigation = useNavigation<SignupScreenNavigationProp>();
+  const route = useRoute<SignupScreenRouteProp>();
+
+  const email = route.params?.email || "";
 
   async function signUpWithEmail() {
     if (!email || !password) {
@@ -64,56 +71,75 @@ const SignupScreen = () => {
     }
   }
 
-  async function signUpWithApple() {
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "apple",
-    });
-    if (error) alert(error.message);
-  }
-
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.formContainer}>
-        <TouchableOpacity
-          onPress={() => navigation.goBack()}
-          style={styles.backButton}
-        >
-          <View style={styles.backContainer}>
-            <Ionicons name="chevron-back" size={24} color="#0284c7" />
-            <Text style={styles.backText}>Back</Text>
+      <KeyboardAvoidingView
+        style={styles.keyboardContainer}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+      >
+        {/* Header */}
+        <View style={styles.header}>
+          <TouchableOpacity
+            onPress={() => navigation.goBack()}
+            style={styles.backButton}
+          >
+            <Ionicons name="chevron-back" size={28} color="white" />
+          </TouchableOpacity>
+        </View>
+
+        {/* Title */}
+        <View style={styles.titleContainer}>
+          <Text style={styles.title}>Set password</Text>
+        </View>
+
+        {/* Password Input */}
+        <View style={styles.inputContainer}>
+          <View style={styles.passwordInputWrapper}>
+            <TextInput
+              style={styles.input}
+              placeholder="Password"
+              placeholderTextColor="#666"
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry={!showPassword}
+              autoFocus
+            />
+            <TouchableOpacity
+              style={styles.eyeButton}
+              onPress={() => setShowPassword(!showPassword)}
+            >
+              <Ionicons
+                name={showPassword ? "eye" : "eye-off"}
+                size={20}
+                color="#666"
+              />
+            </TouchableOpacity>
           </View>
-        </TouchableOpacity>
-        <Text style={styles.title}>Create Account</Text>
+        </View>
 
-        <TextInput
-          style={styles.input}
-          placeholder="Email"
-          value={email}
-          onChangeText={setEmail}
-          autoCapitalize="none"
-        />
-        <TextInput
-          style={styles.input}
-          placeholder="Password"
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry
-        />
+        {/* Spacer */}
+        <View style={styles.spacer} />
 
-        <TouchableOpacity
-          style={styles.button}
-          onPress={signUpWithEmail}
-          disabled={loading}
-        >
-          <Text style={styles.buttonText}>
-            {loading ? "Creating Account..." : "Sign Up"}
+        {/* Next Button and Terms */}
+        <View style={styles.bottomContainer}>
+          <TouchableOpacity
+            style={[
+              styles.nextButton,
+              { backgroundColor: password.length >= 6 ? "#666" : "#333" },
+            ]}
+            onPress={signUpWithEmail}
+            disabled={loading || password.length < 6}
+          >
+            <Text style={styles.nextButtonText}>
+              {loading ? "Creating Account..." : "Next"}
+            </Text>
+          </TouchableOpacity>
+
+          <Text style={styles.termsText}>
+            BY CONTINUING, YOU AGREE TO{"\n"}COSMIC WAVES'S TERMS OF USE
           </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity onPress={() => navigation.navigate("Login")}>
-          <Text style={styles.link}>Already have an account? Sign in</Text>
-        </TouchableOpacity>
-      </View>
+        </View>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 };
@@ -121,61 +147,77 @@ const SignupScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    padding: 20,
-    backgroundColor: "#fff",
+    backgroundColor: "#000000",
   },
-  formContainer: {
+  keyboardContainer: {
     flex: 1,
+  },
+  header: {
+    paddingHorizontal: 20,
+    paddingTop: 10,
+  },
+  backButton: {
+    width: 44,
+    height: 44,
     justifyContent: "center",
-    gap: 15,
+    alignItems: "flex-start",
+  },
+  titleContainer: {
+    paddingHorizontal: 30,
+    paddingTop: 20,
   },
   title: {
-    fontSize: 24,
-    fontWeight: "bold",
-    textAlign: "center",
-    marginBottom: 20,
-    color: "#0284c7",
+    fontSize: 32,
+    fontWeight: "500",
+    color: "white",
+  },
+  inputContainer: {
+    paddingHorizontal: 30,
+    paddingTop: 40,
+  },
+  passwordInputWrapper: {
+    position: "relative",
   },
   input: {
-    height: 50,
-    borderWidth: 1,
-    borderColor: "#ddd",
-    borderRadius: 8,
-    padding: 10,
-    backgroundColor: "#f9f9f9",
-  },
-  button: {
-    backgroundColor: "#0284c7",
-    padding: 15,
-    borderRadius: 8,
-    alignItems: "center",
-  },
-  buttonText: {
-    color: "white",
+    backgroundColor: "#1a1a1a",
+    borderRadius: 12,
+    paddingHorizontal: 20,
+    paddingVertical: 18,
+    paddingRight: 50,
     fontSize: 16,
-    fontWeight: "600",
+    color: "white",
+    borderWidth: 1,
+    borderColor: "#333",
   },
-  link: {
-    color: "#0284c7",
-    textAlign: "center",
-    marginTop: 10,
+  eyeButton: {
+    position: "absolute",
+    right: 15,
+    top: 18,
+    padding: 5,
   },
-
-  backButton: {
-    marginTop: 10,
-    marginLeft: 8,
-    paddingVertical: 8,
-    paddingHorizontal: 4,
-    alignSelf: "flex-start",
+  spacer: {
+    flex: 1,
   },
-  backContainer: {
-    flexDirection: "row",
+  bottomContainer: {
+    paddingHorizontal: 30,
+    paddingBottom: 30,
+  },
+  nextButton: {
+    borderRadius: 25,
+    paddingVertical: 18,
     alignItems: "center",
+    marginBottom: 20,
   },
-  backText: {
-    color: "#0284c7",
-    fontSize: 17,
-    marginLeft: 4,
+  nextButtonText: {
+    fontSize: 16,
+    fontWeight: "500",
+    color: "white",
+  },
+  termsText: {
+    fontSize: 12,
+    color: "#888",
+    textAlign: "center",
+    lineHeight: 16,
   },
 });
 
