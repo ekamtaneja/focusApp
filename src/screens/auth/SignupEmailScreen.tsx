@@ -14,15 +14,15 @@ import { StackNavigationProp } from "@react-navigation/stack";
 import { AuthStackParamList } from "../../navigation/AuthStack";
 import { Ionicons } from "@expo/vector-icons";
 
-type EmailInputScreenNavigationProp = StackNavigationProp<
+type SignupEmailScreenNavigationProp = StackNavigationProp<
   AuthStackParamList,
   "EmailInput"
 >;
 
-const EmailInputScreen = () => {
+const SignupEmailScreen = () => {
   const [email, setEmail] = useState("");
   const [emailError, setEmailError] = useState("");
-  const navigation = useNavigation<EmailInputScreenNavigationProp>();
+  const navigation = useNavigation<SignupEmailScreenNavigationProp>();
 
   // Email validation function
   const isValidEmail = (email: string) => {
@@ -190,4 +190,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default EmailInputScreen;
+export default SignupEmailScreen;

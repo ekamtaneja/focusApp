@@ -1,15 +1,17 @@
 import React from "react";
 import { createStackNavigator } from "@react-navigation/stack";
 import WelcomeScreen from "../screens/auth/WelcomeScreen";
-import LoginScreen from "../screens/auth/LoginScreen";
-import SignupScreen from "../screens/auth/SignupScreen";
-import EmailInputScreen from "../screens/auth/EmailInputScreen";
+import LoginPasswordScreen from "../screens/auth/LoginPasswordScreen";
+import SignupPasswordScreen from "../screens/auth/SignupPasswordScreen";
+import SignupEmailScreen from "../screens/auth/SignupEmailScreen";
+import LoginEmailScreen from "../screens/auth/LoginEmailScreen";
 
 export type AuthStackParamList = {
   Welcome: undefined;
-  Login: undefined;
+  Login: { email: string };
   Signup: { email: string };
   EmailInput: undefined;
+  EmailInputLogin: undefined;
 };
 
 const Stack = createStackNavigator<AuthStackParamList>();
@@ -75,9 +77,10 @@ export default function AuthStack() {
           },
         }}
       />
-      <Stack.Screen name="Login" component={LoginScreen} />
-      <Stack.Screen name="EmailInput" component={EmailInputScreen} />
-      <Stack.Screen name="Signup" component={SignupScreen} />
+      <Stack.Screen name="Login" component={LoginPasswordScreen} />
+      <Stack.Screen name="EmailInput" component={SignupEmailScreen} />
+      <Stack.Screen name="EmailInputLogin" component={LoginEmailScreen} />
+      <Stack.Screen name="Signup" component={SignupPasswordScreen} />
     </Stack.Navigator>
   );
 }

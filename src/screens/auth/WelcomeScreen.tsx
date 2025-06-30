@@ -160,7 +160,9 @@ const WelcomeScreen = () => {
         </View>
 
         {/* Login Link */}
-        <TouchableOpacity onPress={() => navigation.navigate("Login")}>
+        <TouchableOpacity
+          onPress={() => navigation.navigate("EmailInputLogin")}
+        >
           <Text style={styles.loginText}>
             HAVE AN ACCOUNT? <Text style={styles.loginLink}>LOG IN</Text>
           </Text>

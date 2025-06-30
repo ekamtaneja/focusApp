@@ -17,23 +17,23 @@ import { AuthStackParamList } from "../../navigation/AuthStack";
 import { RouteProp } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 
-type SignupScreenNavigationProp = StackNavigationProp<
+type LoginPasswordScreenNavigationProp = StackNavigationProp<
   AuthStackParamList,
-  "Signup"
+  "Login"
 >;
 
-type SignupScreenRouteProp = RouteProp<AuthStackParamList, "Signup">;
+type LoginPasswordScreenRouteProp = RouteProp<AuthStackParamList, "Login">;
 
-const SignupScreen = () => {
+const LoginPasswordScreen = () => {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const navigation = useNavigation<SignupScreenNavigationProp>();
-  const route = useRoute<SignupScreenRouteProp>();
+  const navigation = useNavigation<LoginPasswordScreenNavigationProp>();
+  const route = useRoute<LoginPasswordScreenRouteProp>();
 
   const email = route.params?.email || "";
 
-  async function signUpWithEmail() {
+  async function signInWithEmail() {
     if (!email || !password) {
       Alert.alert("Error", "Please fill in all fields");
       return;
@@ -41,30 +41,17 @@ const SignupScreen = () => {
 
     setLoading(true);
     try {
-      const { data, error } = await supabase.auth.signUp({
+      const { data, error } = await supabase.auth.signInWithPassword({
         email,
         password,
-        options: {
-          emailRedirectTo: "focusapp://", // Your app's deep link
-        },
       });
 
       if (error) {
         Alert.alert("Error", error.message);
-      } else if (data.user) {
-        Alert.alert(
-          "Check your email",
-          "We sent you a confirmation link. Please check your email to complete your registration.",
-          [
-            {
-              text: "OK",
-              onPress: () => navigation.navigate("Login"),
-            },
-          ],
-        );
       }
+      // Redux will automatically handle routing when auth state changes
     } catch (error) {
-      console.error("Sign up error:", error);
+      console.error("Sign in error:", error);
       Alert.alert("Error", "An unexpected error occurred");
     } finally {
       setLoading(false);
@@ -89,7 +76,7 @@ const SignupScreen = () => {
 
         {/* Title */}
         <View style={styles.titleContainer}>
-          <Text style={styles.title}>Set password</Text>
+          <Text style={styles.title}>Enter password</Text>
         </View>
 
         {/* Password Input */}
@@ -120,35 +107,31 @@ const SignupScreen = () => {
         {/* Spacer */}
         <View style={styles.spacer} />
 
-        {/* Next Button and Terms */}
+        {/* Log In Button */}
         <View style={styles.bottomContainer}>
           <TouchableOpacity
             style={[
               styles.nextButton,
               {
                 backgroundColor:
-                  password.length >= 6 && !loading ? "#FFFFFF" : "#333",
+                  password.length > 0 && !loading ? "#FFFFFF" : "#333",
               },
             ]}
-            onPress={signUpWithEmail}
-            disabled={loading || password.length < 6}
+            onPress={signInWithEmail}
+            disabled={loading || password.length === 0}
           >
             <Text
               style={[
                 styles.nextButtonText,
                 {
                   color:
-                    password.length >= 6 && !loading ? "#000000" : "#FFFFFF",
+                    password.length > 0 && !loading ? "#000000" : "#FFFFFF",
                 },
               ]}
             >
-              {loading ? "Creating Account..." : "Next"}
+              {loading ? "Logging in..." : "Log in"}
             </Text>
           </TouchableOpacity>
-
-          <Text style={styles.termsText}>
-            BY CONTINUING, YOU AGREE TO{"\n"}COSMIC WAVES'S TERMS OF USE
-          </Text>
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -217,19 +200,12 @@ const styles = StyleSheet.create({
     borderRadius: 25,
     paddingVertical: 18,
     alignItems: "center",
-    marginBottom: 20,
   },
   nextButtonText: {
     fontSize: 16,
     fontWeight: "500",
     color: "white",
   },
-  termsText: {
-    fontSize: 12,
-    color: "#888",
-    textAlign: "center",
-    lineHeight: 16,
-  },
 });
 
-export default SignupScreen;
+export default LoginPasswordScreen;
