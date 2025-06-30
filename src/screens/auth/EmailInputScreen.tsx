@@ -21,14 +21,39 @@ type EmailInputScreenNavigationProp = StackNavigationProp<
 
 const EmailInputScreen = () => {
   const [email, setEmail] = useState("");
+  const [emailError, setEmailError] = useState("");
   const navigation = useNavigation<EmailInputScreenNavigationProp>();
 
-  const handleNext = () => {
-    if (email.trim()) {
-      // Navigate to password screen with email
-      navigation.navigate("Signup", { email });
+  // Email validation function
+  const isValidEmail = (email: string) => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+  };
+
+  const handleEmailChange = (text: string) => {
+    setEmail(text);
+
+    // Clear error when user starts typing
+    if (emailError) {
+      setEmailError("");
+    }
+
+    // Show error for invalid email format (only after user has typed something)
+    if (text.length > 0 && !isValidEmail(text)) {
+      setEmailError("Please enter a valid email address");
     }
   };
+
+  const handleNext = () => {
+    if (email.trim() && isValidEmail(email)) {
+      // Navigate to password screen with email
+      navigation.navigate("Signup", { email: email.trim() });
+    } else if (email.trim()) {
+      setEmailError("Please enter a valid email address");
+    }
+  };
+
+  const isEmailValid = email.trim() && isValidEmail(email);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -54,15 +79,18 @@ const EmailInputScreen = () => {
         {/* Email Input */}
         <View style={styles.inputContainer}>
           <TextInput
-            style={styles.input}
+            style={[styles.input, emailError ? styles.inputError : null]}
             placeholder="Email"
             placeholderTextColor="#666"
             value={email}
-            onChangeText={setEmail}
+            onChangeText={handleEmailChange}
             autoCapitalize="none"
             keyboardType="email-address"
             autoFocus
           />
+          {emailError ? (
+            <Text style={styles.errorText}>{emailError}</Text>
+          ) : null}
         </View>
 
         {/* Spacer */}
@@ -73,12 +101,19 @@ const EmailInputScreen = () => {
           <TouchableOpacity
             style={[
               styles.nextButton,
-              { backgroundColor: email.trim() ? "#666" : "#333" },
+              { backgroundColor: isEmailValid ? "#FFFFFF" : "#333" },
             ]}
             onPress={handleNext}
-            disabled={!email.trim()}
+            disabled={!isEmailValid}
           >
-            <Text style={styles.nextButtonText}>Next</Text>
+            <Text
+              style={[
+                styles.nextButtonText,
+                { color: isEmailValid ? "#000000" : "#FFFFFF" },
+              ]}
+            >
+              Next
+            </Text>
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
@@ -126,6 +161,15 @@ const styles = StyleSheet.create({
     color: "white",
     borderWidth: 1,
     borderColor: "#333",
+  },
+  inputError: {
+    borderColor: "#FF4757",
+  },
+  errorText: {
+    color: "#FF4757",
+    fontSize: 12,
+    marginTop: 8,
+    marginLeft: 4,
   },
   spacer: {
     flex: 1,

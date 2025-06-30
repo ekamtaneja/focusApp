@@ -125,12 +125,23 @@ const SignupScreen = () => {
           <TouchableOpacity
             style={[
               styles.nextButton,
-              { backgroundColor: password.length >= 6 ? "#666" : "#333" },
+              {
+                backgroundColor:
+                  password.length >= 6 && !loading ? "#FFFFFF" : "#333",
+              },
             ]}
             onPress={signUpWithEmail}
             disabled={loading || password.length < 6}
           >
-            <Text style={styles.nextButtonText}>
+            <Text
+              style={[
+                styles.nextButtonText,
+                {
+                  color:
+                    password.length >= 6 && !loading ? "#000000" : "#FFFFFF",
+                },
+              ]}
+            >
               {loading ? "Creating Account..." : "Next"}
             </Text>
           </TouchableOpacity>
