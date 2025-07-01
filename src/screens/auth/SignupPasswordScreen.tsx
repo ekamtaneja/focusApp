@@ -16,6 +16,8 @@ import { StackNavigationProp } from "@react-navigation/stack";
 import { AuthStackParamList } from "../../navigation/AuthStack";
 import { RouteProp } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
+import { useAppDispatch } from "../../store/hooks";
+import { setCompletingSignup } from "../../store/slices/authSlice";
 
 type SignupPasswordScreenNavigationProp = StackNavigationProp<
   AuthStackParamList,
@@ -30,6 +32,7 @@ const SignupPasswordScreen = () => {
   const [loading, setLoading] = useState(false);
   const navigation = useNavigation<SignupPasswordScreenNavigationProp>();
   const route = useRoute<SignupPasswordScreenRouteProp>();
+  const dispatch = useAppDispatch();
 
   const email = route.params?.email || "";
 
@@ -41,6 +44,9 @@ const SignupPasswordScreen = () => {
 
     setLoading(true);
     try {
+      // Set flag to prevent automatic navigation after account creation
+      dispatch(setCompletingSignup(true));
+
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
@@ -52,16 +58,22 @@ const SignupPasswordScreen = () => {
       if (error) {
         Alert.alert("Error", error.message);
       } else if (data.user) {
-        Alert.alert(
-          "Check your email",
-          "We sent you a confirmation link. Please check your email to complete your registration.",
-          [
-            {
-              text: "OK",
-              onPress: () => navigation.navigate("EmailInputLogin"),
-            },
-          ],
-        );
+        // Account created successfully
+        console.log("✅ Account created successfully");
+        console.log("👤 User ID:", data.user.id);
+        console.log("📧 User email:", data.user.email);
+        console.log("🔐 Session exists:", !!data.session);
+
+        if (data.session) {
+          console.log("✅ User has active session immediately");
+        } else {
+          console.log(
+            "⚠️ No immediate session - this shouldn't happen with email confirmation disabled",
+          );
+        }
+
+        // Navigate to name screen regardless - the auth state listener will handle the rest
+        navigation.navigate("SignupName");
       }
     } catch (error) {
       console.error("Sign up error:", error);

@@ -6,6 +6,7 @@ interface AuthState {
   session: Session | null;
   isLoading: boolean;
   isAuthenticated: boolean;
+  isCompletingSignup: boolean; // Track if user is in the middle of signup flow
 }
 
 const initialState: AuthState = {
@@ -13,6 +14,7 @@ const initialState: AuthState = {
   session: null,
   isLoading: true, // Start with loading true
   isAuthenticated: false,
+  isCompletingSignup: false,
 };
 
 const authSlice = createSlice({
@@ -25,20 +27,35 @@ const authSlice = createSlice({
     ) => {
       state.user = action.payload.user;
       state.session = action.payload.session;
-      state.isAuthenticated = !!action.payload.user;
+      // Only mark as authenticated if not in the middle of signup
+      state.isAuthenticated =
+        !!action.payload.user && !state.isCompletingSignup;
       state.isLoading = false;
     },
     setLoading: (state, action: PayloadAction<boolean>) => {
       state.isLoading = action.payload;
+    },
+    setCompletingSignup: (state, action: PayloadAction<boolean>) => {
+      state.isCompletingSignup = action.payload;
+      // If we're starting signup, make sure isAuthenticated is false even if user exists
+      if (action.payload && state.user) {
+        state.isAuthenticated = false;
+      }
+      // If we're finishing signup and have a user, mark as authenticated
+      if (!action.payload && state.user) {
+        state.isAuthenticated = true;
+      }
     },
     logout: (state) => {
       state.user = null;
       state.session = null;
       state.isAuthenticated = false;
       state.isLoading = false;
+      state.isCompletingSignup = false;
     },
   },
 });
 
-export const { setAuth, setLoading, logout } = authSlice.actions;
+export const { setAuth, setLoading, setCompletingSignup, logout } =
+  authSlice.actions;
 export default authSlice.reducer;
