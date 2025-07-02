@@ -28,6 +28,16 @@ const getBottomPadding = () => {
   return baseTabBarHeight + baseClearance + safetyMargin + dynamicAdjustment;
 };
 
+// Dynamic vinyl size based on screen width
+const getVinylSize = () => {
+  const availableWidth = (screenWidth - 32) / 2; // Reduced side margins for more width
+  const vinylSize = availableWidth * 0.95; // 95% of available column width - almost full width
+  const minSize = 160; // Larger minimum size
+  const maxSize = 220; // Larger maximum size
+
+  return Math.min(Math.max(vinylSize, minSize), maxSize);
+};
+
 type HomeScreenNavigationProp = BottomTabNavigationProp<
   AppTabsParamList,
   "Home"
@@ -61,18 +71,12 @@ export default function HomeScreen() {
   ];
 
   const categories = [
-    { id: 1, name: "Relax", sounds: 32, color: "#22c55e", image: greenVinyl },
-    { id: 2, name: "Sleep", sounds: 3, color: "#3b82f6", image: indigoVinyl },
-    { id: 3, name: "Focus", sounds: 7, color: "#ec4899", image: pinkVinyl },
-    {
-      id: 4,
-      name: "Low-end meditation",
-      sounds: 32,
-      color: "#06b6d4",
-      image: cyanVinyl,
-    },
-    { id: 5, name: "ASMR", sounds: 4, color: "#f59e0b", image: orangeVinyl },
-    { id: 6, name: "Imagine", sounds: 4, color: "#8b5cf6", image: purpleVinyl },
+    { id: 1, name: "Relax", sounds: 32, image: greenVinyl },
+    { id: 2, name: "Sleep", sounds: 3, image: indigoVinyl },
+    { id: 3, name: "Focus", sounds: 7, image: pinkVinyl },
+    { id: 4, name: "Low-end meditation", sounds: 32, image: cyanVinyl },
+    { id: 5, name: "ASMR", sounds: 4, image: orangeVinyl },
+    { id: 6, name: "Imagine", sounds: 4, image: purpleVinyl },
   ];
 
   const renderMadeForYouItem = (item: any) => (
@@ -86,16 +90,15 @@ export default function HomeScreen() {
   );
 
   const renderCategoryItem = (item: any, index: number) => (
-    <TouchableOpacity
-      key={item.id}
-      style={[styles.categoryItem, { backgroundColor: item.color }]}
-    >
-      <View style={styles.categoryContent}>
+    <View key={item.id} style={styles.categoryWrapper}>
+      <TouchableOpacity>
         <Image source={item.image} style={styles.categoryVinyl} />
+      </TouchableOpacity>
+      <View style={styles.categoryTextContainer}>
         <Text style={styles.categoryName}>{item.name}</Text>
         <Text style={styles.categorySounds}>{item.sounds} sounds</Text>
       </View>
-    </TouchableOpacity>
+    </View>
   );
 
   return (
@@ -192,7 +195,7 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 20,
+    paddingHorizontal: 12, // Matched with content padding
     paddingVertical: 10,
     gap: 16,
   },
@@ -228,7 +231,7 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
-    paddingHorizontal: 20,
+    paddingHorizontal: 12, // Reduced padding to bring vinyls closer to screen edges
   },
   scrollContentContainer: {
     paddingBottom: getBottomPadding(), // Dynamic bottom padding based on screen size
@@ -321,11 +324,11 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   madeForYouScroll: {
-    marginLeft: -20,
+    marginLeft: -12, // Matched with new content padding
   },
   madeForYouContent: {
-    paddingLeft: 20,
-    paddingRight: 20,
+    paddingLeft: 12,
+    paddingRight: 12,
   },
   madeForYouItem: {
     alignItems: "center",
@@ -358,34 +361,34 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "space-between",
-    gap: 12,
+    gap: 8, // Smaller gap between columns
   },
-  categoryItem: {
-    width: (screenWidth - 52) / 2, // Account for padding and gap
-    height: 160,
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 12,
-  },
-  categoryContent: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
+  categoryWrapper: {
+    width: (screenWidth - 32) / 2, // Wider columns with smaller side margins
+    marginBottom: 24,
   },
   categoryVinyl: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    marginBottom: 12,
+    width: getVinylSize(), // Dynamic size based on screen width
+    height: getVinylSize(), // Dynamic size based on screen width
+    borderRadius: 16, // Match the rounded corners of the PNG
+    alignSelf: "center", // Center the image within its container
+  },
+  categoryTextContainer: {
+    alignItems: "flex-start", // Left align the text container
+    marginTop: 12,
+    paddingHorizontal: 8,
+    width: "100%",
   },
   categoryName: {
     color: "white",
     fontSize: 16,
     fontWeight: "600",
-    marginBottom: 2,
+    marginBottom: 4,
+    textAlign: "left", // Left align text
   },
   categorySounds: {
-    color: "rgba(255, 255, 255, 0.8)",
+    color: "rgba(255, 255, 255, 0.7)",
     fontSize: 14,
+    textAlign: "left", // Left align text
   },
 });
