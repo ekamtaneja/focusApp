@@ -18,7 +18,6 @@ const welcomeImage5 = require("../assets/pngImages/welcomeImage5.png");
 
 // Image components using PNG files
 const WelcomeImage1 = () => {
-  console.log("Rendering WelcomeImage1 - PNG");
   return (
     <Image
       source={welcomeImage1}
@@ -29,7 +28,6 @@ const WelcomeImage1 = () => {
 };
 
 const WelcomeImage2 = () => {
-  console.log("Rendering WelcomeImage2 - PNG");
   return (
     <Image
       source={welcomeImage2}
@@ -40,7 +38,6 @@ const WelcomeImage2 = () => {
 };
 
 const WelcomeImage3 = () => {
-  console.log("Rendering WelcomeImage3 - PNG");
   return (
     <Image
       source={welcomeImage3}
@@ -51,7 +48,6 @@ const WelcomeImage3 = () => {
 };
 
 const WelcomeImage4 = () => {
-  console.log("Rendering WelcomeImage4 - PNG");
   return (
     <Image
       source={welcomeImage4}
@@ -62,7 +58,6 @@ const WelcomeImage4 = () => {
 };
 
 const WelcomeImage5 = () => {
-  console.log("Rendering WelcomeImage5 - PNG");
   return (
     <Image
       source={welcomeImage5}
@@ -108,13 +103,8 @@ const WelcomeImageCarousel: React.FC<WelcomeImageCarouselProps> = ({
     return (index + ORIGINAL_LENGTH) % ORIGINAL_LENGTH;
   };
 
-  console.log(
-    `🔍 FADE CAROUSEL STATE: current=${currentIndex} (${["IMAGE1", "IMAGE2", "IMAGE3", "IMAGE4", "IMAGE5"][currentIndex]}), next=${nextIndex >= 0 ? nextIndex + " (" + ["IMAGE1", "IMAGE2", "IMAGE3", "IMAGE4", "IMAGE5"][nextIndex] + ")" : "none"}`,
-  );
-
   const fadeToIndex = (index: number, animated = true) => {
     const normalizedIndex = getLogicalIndex(index);
-    console.log(`📍 Fading to image ${normalizedIndex + 1}`);
 
     if (animated) {
       isAnimating.current = true;
@@ -127,7 +117,6 @@ const WelcomeImageCarousel: React.FC<WelcomeImageCarouselProps> = ({
 
       // If we're already mostly faded to the target state, just snap
       if (nextOpacityValue > 0.7 || currentOpacityValue < 0.3) {
-        console.log(`🎯 Snap to final state - no animation needed`);
         // Hide all images first
         imageOpacities.forEach((opacity, idx) => {
           opacity.setValue(idx === normalizedIndex ? 1 : 0);
@@ -143,11 +132,6 @@ const WelcomeImageCarousel: React.FC<WelcomeImageCarouselProps> = ({
       // Calculate dynamic duration based on remaining fade distance
       const fadeDistance = Math.max(currentOpacityValue, 1 - nextOpacityValue);
       const duration = Math.max(Math.min(fadeDistance * 250, 250), 80); // Min 80ms, max 250ms
-
-      console.log(`🎬 Completing transition with animation`);
-      console.log(
-        `🎭 Animation from current:${currentOpacityValue.toFixed(2)}, next:${nextOpacityValue.toFixed(2)}, duration:${duration}ms`,
-      );
 
       // Fade out current image and fade in new image
       Animated.parallel([
@@ -187,13 +171,9 @@ const WelcomeImageCarousel: React.FC<WelcomeImageCarouselProps> = ({
 
   const goToSlide = (targetIndex: number) => {
     const logicalIndex = getLogicalIndex(targetIndex);
-    console.log(
-      `📍 Going to slide ${targetIndex} (logical: ${logicalIndex}, ${["IMAGE1", "IMAGE2", "IMAGE3", "IMAGE4", "IMAGE5"][logicalIndex]})`,
-    );
 
     // Don't transition if we're already on the target image
     if (logicalIndex === currentIndex) {
-      console.log("🚫 Already on target image, skipping transition");
       return;
     }
 
@@ -216,7 +196,6 @@ const WelcomeImageCarousel: React.FC<WelcomeImageCarouselProps> = ({
       }
 
       const nextIdx = currentIndex + 1;
-      console.log(`⏰ Auto-advancing from ${currentIndex} to ${nextIdx}`);
       goToSlide(nextIdx);
     }, 5000);
   };
@@ -237,7 +216,6 @@ const WelcomeImageCarousel: React.FC<WelcomeImageCarouselProps> = ({
       );
     },
     onPanResponderGrant: () => {
-      console.log("👆 Pan started - fade mode");
       // Stop all animations
       imageOpacities.forEach((opacity) => opacity.stopAnimation());
       isAnimating.current = false;
@@ -300,26 +278,19 @@ const WelcomeImageCarousel: React.FC<WelcomeImageCarouselProps> = ({
       const swipeThreshold = screenWidth * 0.25;
       const progress = swipeProgress.current;
 
-      console.log(
-        `👆 Pan released: dx=${gestureState.dx}, progress=${progress}, threshold=${swipeThreshold}`,
-      );
-
       if (Math.abs(gestureState.dx) > swipeThreshold || progress > 0.5) {
         // Complete the transition
         let targetIndex;
         if (gestureState.dx > 0) {
           // Swiping right (previous)
           targetIndex = currentIndex - 1;
-          console.log("◀️ Completing swipe to previous");
         } else {
           // Swiping left (next)
           targetIndex = currentIndex + 1;
-          console.log("▶️ Completing swipe to next");
         }
         goToSlide(targetIndex);
       } else {
         // Snap back to current image
-        console.log("⏸️ Snapping back to current image");
         isAnimating.current = true;
 
         // Get current opacity values for smooth snap-back
@@ -332,10 +303,6 @@ const WelcomeImageCarousel: React.FC<WelcomeImageCarouselProps> = ({
         const snapBackDuration = Math.max(
           (1 - currentOpacityValue + nextOpacityValue) * 200,
           100,
-        );
-
-        console.log(
-          `🔄 Snap back animation: current=${currentOpacityValue.toFixed(2)}, next=${nextOpacityValue.toFixed(2)}, duration=${snapBackDuration}ms`,
         );
 
         const animations = [
@@ -376,7 +343,6 @@ const WelcomeImageCarousel: React.FC<WelcomeImageCarouselProps> = ({
       }, 100);
     },
     onPanResponderTerminate: () => {
-      console.log("🛑 Pan terminated - fade mode");
       // Snap back to current image with improved logic
       isAnimating.current = true;
 
@@ -390,10 +356,6 @@ const WelcomeImageCarousel: React.FC<WelcomeImageCarouselProps> = ({
       const snapBackDuration = Math.max(
         (1 - currentOpacityValue + nextOpacityValue) * 200,
         100,
-      );
-
-      console.log(
-        `🔄 Terminate snap back: current=${currentOpacityValue.toFixed(2)}, next=${nextOpacityValue.toFixed(2)}, duration=${snapBackDuration}ms`,
       );
 
       const animations = [

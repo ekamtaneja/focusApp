@@ -13,7 +13,7 @@ export type AuthStackParamList = {
   Signup: { email: string };
   EmailInput: undefined;
   EmailInputLogin: undefined;
-  SignupName: undefined;
+  SignupName: { googleName?: string };
 };
 
 const Stack = createStackNavigator<AuthStackParamList>();

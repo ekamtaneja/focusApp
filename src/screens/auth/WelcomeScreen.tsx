@@ -16,6 +16,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import WelcomeImageCarousel from "../../components/WelcomeImageCarousel";
 import { supabase } from "../../lib/supabase";
+import { useAppDispatch } from "../../store/hooks";
+import { setCompletingSignup } from "../../store/slices/authSlice";
 
 type WelcomeScreenNavigationProp = StackNavigationProp<
   AuthStackParamList,
@@ -40,6 +42,7 @@ const PageIndicator = ({ currentPage }: { currentPage: number }) => {
 
 const WelcomeScreen = () => {
   const navigation = useNavigation<WelcomeScreenNavigationProp>();
+  const dispatch = useAppDispatch();
   const [currentPage, setCurrentPage] = useState(0);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [isAppleLoading, setIsAppleLoading] = useState(false);
@@ -92,8 +95,36 @@ const WelcomeScreen = () => {
           console.error("❌ Error details:", error.message, error.status);
           Alert.alert("Error", error.message);
         } else {
-          console.log("✅ Supabase Google login successful");
-          // Redux auth state listener will handle navigation automatically
+          console.log("✅ Supabase Google login successful:", data.user);
+
+          // Check if this is a new user or existing user
+          const isNewUser =
+            !data.user?.user_metadata?.full_name &&
+            !data.user?.user_metadata?.display_name;
+
+          console.log("🔍 User metadata check:", {
+            hasFullName: !!data.user?.user_metadata?.full_name,
+            hasDisplayName: !!data.user?.user_metadata?.display_name,
+            isNewUser,
+            metadata: data.user?.user_metadata,
+          });
+
+          if (isNewUser) {
+            console.log("🆕 New Google user - redirecting to name screen");
+            // Pre-fill the user's name from Google if available
+            const googleName =
+              user.name ||
+              `${user.givenName || ""} ${user.familyName || ""}`.trim();
+
+            // Set completing signup flag to keep user in auth flow
+            dispatch(setCompletingSignup(true));
+
+            // Navigate to name screen with pre-filled Google name
+            navigation.navigate("SignupName", { googleName });
+          } else {
+            console.log("👤 Existing user with name:", data.user.user_metadata);
+            // Existing user - Redux auth state listener will handle navigation automatically
+          }
         }
       } else {
         console.error("❌ Missing user data or token:", {

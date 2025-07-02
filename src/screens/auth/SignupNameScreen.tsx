@@ -12,7 +12,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import React, { useState } from "react";
 
 import { supabase } from "../../lib/supabase";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { StackNavigationProp } from "@react-navigation/stack";
 import { AuthStackParamList } from "../../navigation/AuthStack";
 import { Ionicons } from "@expo/vector-icons";
@@ -24,11 +24,18 @@ type SignupNameScreenNavigationProp = StackNavigationProp<
   "SignupName"
 >;
 
+type SignupNameScreenRouteProp = RouteProp<AuthStackParamList, "SignupName">;
+
 const SignupNameScreen = () => {
-  const [name, setName] = useState("");
+  const route = useRoute<SignupNameScreenRouteProp>();
+  const googleName = route.params?.googleName || "";
+
+  const [name, setName] = useState(googleName);
   const [loading, setLoading] = useState(false);
   const navigation = useNavigation<SignupNameScreenNavigationProp>();
   const dispatch = useAppDispatch();
+
+  console.log("👤 SignupNameScreen loaded with googleName:", googleName);
 
   async function updateUserName() {
     if (!name.trim()) {
@@ -93,7 +100,14 @@ const SignupNameScreen = () => {
 
         {/* Title */}
         <View style={styles.titleContainer}>
-          <Text style={styles.title}>What should we call you?</Text>
+          <Text style={styles.title}>
+            {googleName ? "Is this name correct?" : "What should we call you?"}
+          </Text>
+          {googleName && (
+            <Text style={styles.subtitle}>
+              We found this name from your Google account
+            </Text>
+          )}
         </View>
 
         {/* Name Input */}
@@ -165,6 +179,12 @@ const styles = StyleSheet.create({
     fontSize: 32,
     fontWeight: "500",
     color: "white",
+  },
+  subtitle: {
+    fontSize: 16,
+    color: "#999",
+    marginTop: 8,
+    lineHeight: 22,
   },
   inputContainer: {
     paddingHorizontal: 30,
