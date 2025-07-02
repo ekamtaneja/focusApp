@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import { AppRegistry } from "react-native";
 import { NavigationContainer } from "@react-navigation/native";
 import { Provider } from "react-redux";
+import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import { store } from "./src/store/store";
 import RootNavigator from "./src/navigation/RootNavigator";
 import { supabase } from "./src/lib/supabase";
@@ -14,6 +15,15 @@ function AppContent() {
   const dispatch = useAppDispatch();
 
   useEffect(() => {
+    // Configure Google Sign-In
+    GoogleSignin.configure({
+      iosClientId:
+        "1240468307-itnkl9coadreveebjibkq389o4c81419.apps.googleusercontent.com",
+      webClientId:
+        "1240468307-8us82kpehth6v5smaftb72ocu1s1u3t5.apps.googleusercontent.com",
+    });
+    console.log("🔧 Google Sign-In configured globally");
+
     // Initialize audio manager
     audioManager.initialize().catch(console.error);
 
