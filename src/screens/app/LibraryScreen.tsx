@@ -4,12 +4,30 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
+  Dimensions,
 } from "react-native";
 import React, { useState, useEffect } from "react";
 import PlayAudioButton from "../../components/PlayAudioButton";
 import MixerModal from "../../components/MixerModal";
 import { FontAwesome } from "@expo/vector-icons";
 import { audioManager } from "../../services/AudioManager";
+
+const { height: screenHeight } = Dimensions.get("window");
+
+// Dynamic bottom padding based on screen size
+const getBottomPadding = () => {
+  const baseTabBarHeight = 60; // Floating tab bar height
+  const baseClearance = 40; // Bottom position of tab bar
+  const safetyMargin = 15; // Reduced extra space for comfort
+  const dynamicAdjustment = screenHeight * 0.008; // Reduced to 0.8% of screen height for scaling
+
+  return baseTabBarHeight + baseClearance + safetyMargin + dynamicAdjustment;
+};
+
+// Dynamic mixer button position
+const getMixerButtonPosition = () => {
+  return getBottomPadding() + 10; // Slightly above the scroll content padding
+};
 
 type SoundCategory = "All" | "Nature" | "Ambient" | "White Noise";
 
@@ -146,6 +164,7 @@ export default function LibraryScreen() {
       <ScrollView
         style={styles.soundsContainer}
         showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContentContainer}
       >
         <View style={styles.grid}>
           {filteredSounds.map((sound) => (
@@ -166,7 +185,7 @@ export default function LibraryScreen() {
           style={styles.mixerButton}
           onPress={() => setShowMixer(true)}
         >
-          <FontAwesome name="sliders" size={20} color="white" />
+          <FontAwesome name="sliders" size={20} color="#000000" />
           <Text style={styles.mixerButtonText}>
             Mixer ({playingTracksCount}/{activeTracksCount})
           </Text>
@@ -182,7 +201,7 @@ export default function LibraryScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fff",
+    backgroundColor: "#000000", // Dark background
   },
   title: {
     fontSize: 24,
@@ -190,7 +209,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 20,
     marginTop: 20,
     marginBottom: 16,
-    color: "#0284c7",
+    color: "#ffffff", // White text
   },
   categoryScroll: {
     maxHeight: 44,
@@ -204,26 +223,29 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 6,
     borderRadius: 16,
-    backgroundColor: "#f1f5f9",
+    backgroundColor: "#1a1a1a", // Dark button background
     marginRight: 8,
     minHeight: 32,
     justifyContent: "center",
     alignItems: "center",
   },
   categoryButtonActive: {
-    backgroundColor: "#0284c7",
+    backgroundColor: "#fbbf24", // Yellow active state
   },
   categoryButtonText: {
-    color: "#64748b",
+    color: "#888888", // Light gray text
     fontWeight: "600",
     fontSize: 14,
     textAlign: "center",
   },
   categoryButtonTextActive: {
-    color: "#fff",
+    color: "#000000", // Black text on yellow background
   },
   soundsContainer: {
     flex: 1,
+  },
+  scrollContentContainer: {
+    paddingBottom: getBottomPadding(), // Dynamic bottom padding based on screen size
   },
   grid: {
     flexDirection: "row",
@@ -240,10 +262,10 @@ const styles = StyleSheet.create({
   },
   mixerButton: {
     position: "absolute",
-    bottom: 15, // Almost flush with the tab bar
+    bottom: getMixerButtonPosition(), // Dynamic position based on screen size
     left: 20,
     right: 20,
-    backgroundColor: "#0284c7",
+    backgroundColor: "#fbbf24", // Yellow to match theme
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -260,7 +282,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   mixerButtonText: {
-    color: "white",
+    color: "#000000", // Black text on yellow background
     fontSize: 16,
     fontWeight: "700",
   },

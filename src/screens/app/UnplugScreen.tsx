@@ -8,8 +8,21 @@ import {
   Linking,
   Platform,
   Alert,
+  Dimensions,
 } from "react-native";
 import { FontAwesome } from "@expo/vector-icons";
+
+const { height: screenHeight } = Dimensions.get("window");
+
+// Dynamic bottom padding based on screen size
+const getBottomPadding = () => {
+  const baseTabBarHeight = 60; // Floating tab bar height
+  const baseClearance = 40; // Bottom position of tab bar
+  const safetyMargin = 15; // Reduced extra space for comfort
+  const dynamicAdjustment = screenHeight * 0.008; // Reduced to 0.8% of screen height for scaling
+
+  return baseTabBarHeight + baseClearance + safetyMargin + dynamicAdjustment;
+};
 
 export default function UnplugScreen() {
   const openScreenTimeSettings = () => {
@@ -25,9 +38,12 @@ export default function UnplugScreen() {
   };
 
   return (
-    <ScrollView style={styles.container}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.scrollContentContainer}
+    >
       <View style={styles.header}>
-        <FontAwesome name="moon-o" size={40} color="#0284c7" />
+        <FontAwesome name="moon-o" size={40} color="#fbbf24" />
         <Text style={styles.title}>Digital Wellbeing</Text>
       </View>
 
@@ -53,19 +69,19 @@ export default function UnplugScreen() {
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Tips for Digital Wellness</Text>
         <View style={styles.tipCard}>
-          <FontAwesome name="lightbulb-o" size={24} color="#0284c7" />
+          <FontAwesome name="lightbulb-o" size={24} color="#fbbf24" />
           <Text style={styles.tipText}>
             Start with 30-minute limits for social media apps
           </Text>
         </View>
         <View style={styles.tipCard}>
-          <FontAwesome name="bell-o" size={24} color="#0284c7" />
+          <FontAwesome name="bell-o" size={24} color="#fbbf24" />
           <Text style={styles.tipText}>
             Enable downtime during sleep hours (11 PM - 7 AM)
           </Text>
         </View>
         <View style={styles.tipCard}>
-          <FontAwesome name="heart-o" size={24} color="#0284c7" />
+          <FontAwesome name="heart-o" size={24} color="#fbbf24" />
           <Text style={styles.tipText}>
             Take regular breaks every 45 minutes
           </Text>
@@ -100,38 +116,41 @@ export default function UnplugScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fff",
+    backgroundColor: "#000000",
+  },
+  scrollContentContainer: {
+    paddingBottom: getBottomPadding(), // Dynamic bottom padding based on screen size
   },
   header: {
     padding: 20,
     alignItems: "center",
     borderBottomWidth: 1,
-    borderBottomColor: "#e5e7eb",
+    borderBottomColor: "#333333",
   },
   title: {
     fontSize: 24,
     fontWeight: "bold",
-    color: "#0284c7",
+    color: "#ffffff",
     marginTop: 10,
   },
   section: {
     padding: 20,
     borderBottomWidth: 1,
-    borderBottomColor: "#e5e7eb",
+    borderBottomColor: "#333333",
   },
   sectionTitle: {
     fontSize: 20,
     fontWeight: "600",
-    color: "#1e293b",
+    color: "#ffffff",
     marginBottom: 10,
   },
   description: {
     fontSize: 16,
-    color: "#64748b",
+    color: "#888888",
     marginBottom: 20,
   },
   button: {
-    backgroundColor: "#0284c7",
+    backgroundColor: "#fbbf24",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -141,30 +160,31 @@ const styles = StyleSheet.create({
   },
   buttonIcon: {
     marginRight: 10,
+    color: "#000000",
   },
   buttonText: {
-    color: "#fff",
+    color: "#000000",
     fontSize: 18,
     fontWeight: "600",
   },
   tipCard: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#f8fafc",
+    backgroundColor: "#1a1a1a",
     padding: 15,
     borderRadius: 12,
     marginBottom: 10,
   },
   tipText: {
     fontSize: 16,
-    color: "#334155",
+    color: "#ffffff",
     marginLeft: 15,
     flex: 1,
   },
   instructionCard: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#f8fafc",
+    backgroundColor: "#1a1a1a",
     padding: 15,
     borderRadius: 12,
     marginBottom: 10,
@@ -172,12 +192,12 @@ const styles = StyleSheet.create({
   stepNumber: {
     fontSize: 20,
     fontWeight: "bold",
-    color: "#0284c7",
+    color: "#fbbf24",
     width: 30,
   },
   instructionText: {
     fontSize: 16,
-    color: "#334155",
+    color: "#ffffff",
     flex: 1,
   },
 });
