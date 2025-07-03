@@ -13,6 +13,7 @@ import {
   ActivityIndicator,
   Image,
   Dimensions,
+  Animated,
 } from "react-native";
 import PagerView from "react-native-pager-view";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
@@ -57,10 +58,12 @@ const secondIconGrey = require("../assets/pngImages/secondIconGrey.png");
 // Custom floating tab bar component
 function CustomTabBar({
   currentPage,
+  scrollPosition,
   onPageChange,
   onMixerPress,
 }: {
   currentPage: number;
+  scrollPosition: Animated.Value;
   onPageChange: (page: number) => void;
   onMixerPress: () => void;
 }) {
@@ -85,20 +88,34 @@ function CustomTabBar({
     }
   };
 
+  // Calculate the position of the sliding indicator
+  // Tab button width + margins = 48 (24px icon + 12px padding each side) + 30 (15px margin each side) = 78px
+  // Distance between left and right tab centers = 78px (one button) + 78px (middle button) = 156px
+  const indicatorTranslateX = scrollPosition.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, 156], // Distance from left tab center to right tab center
+    extrapolate: "clamp",
+  });
+
   return (
     <View style={styles.floatingTabContainer}>
       <View style={styles.floatingTabBar}>
+        {/* Animated sliding indicator */}
+        <Animated.View
+          style={[
+            styles.slidingIndicator,
+            {
+              transform: [{ translateX: indicatorTranslateX }],
+            },
+          ]}
+        />
+
         {/* Left button - Home */}
         <TouchableOpacity
           onPress={() => onPageChange(0)}
           style={styles.floatingTabButton}
         >
-          <View
-            style={[
-              styles.tabIconContainer,
-              currentPage === 0 && styles.activeTabContainer,
-            ]}
-          >
+          <View style={styles.tabIconContainer}>
             {getTabIcon(0, currentPage === 0)}
           </View>
         </TouchableOpacity>
@@ -121,12 +138,7 @@ function CustomTabBar({
           onPress={() => onPageChange(1)}
           style={styles.floatingTabButton}
         >
-          <View
-            style={[
-              styles.tabIconContainer,
-              currentPage === 1 && styles.activeTabContainer,
-            ]}
-          >
+          <View style={styles.tabIconContainer}>
             {getTabIcon(1, currentPage === 1)}
           </View>
         </TouchableOpacity>
@@ -141,9 +153,16 @@ function MainAppScreen() {
   const [showMixer, setShowMixer] = useState(false);
   const pagerRef = useRef<PagerView>(null);
   const navigation = useNavigation<StackNavigationProp<AppTabsParamList>>();
+  const scrollPosition = useRef(new Animated.Value(0)).current;
 
   const handlePageSelected = (event: any) => {
     setCurrentPage(event.nativeEvent.position);
+  };
+
+  const handlePageScroll = (event: any) => {
+    const { position, offset } = event.nativeEvent;
+    // Update animated value with continuous scroll progress
+    scrollPosition.setValue(position + offset);
   };
 
   const navigateToPage = (page: number) => {
@@ -166,6 +185,7 @@ function MainAppScreen() {
         style={{ flex: 1 }}
         initialPage={0}
         onPageSelected={handlePageSelected}
+        onPageScroll={handlePageScroll}
         scrollEnabled={true}
       >
         {/* Page 0: Home Screen */}
@@ -182,6 +202,7 @@ function MainAppScreen() {
       {/* Floating Tab Bar */}
       <CustomTabBar
         currentPage={currentPage}
+        scrollPosition={scrollPosition}
         onPageChange={navigateToPage}
         onMixerPress={handleMixerPress}
       />
@@ -230,6 +251,17 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.3,
     shadowRadius: 8,
     elevation: 8,
+    position: "relative",
+  },
+  slidingIndicator: {
+    position: "absolute",
+    top: 12,
+    left: 35, // Starting position: 20px padding + 15px margin from left button
+    width: 48,
+    height: 48,
+    backgroundColor: "rgba(255, 255, 255, 0.1)",
+    borderRadius: 20,
+    zIndex: 0,
   },
   floatingTabButton: {
     marginHorizontal: 15,
@@ -237,6 +269,7 @@ const styles = StyleSheet.create({
   tabIconContainer: {
     padding: 12,
     borderRadius: 20,
+    zIndex: 1,
   },
   activeTabContainer: {
     backgroundColor: "rgba(255, 255, 255, 0.1)",
