@@ -97,22 +97,46 @@ const SwipeableTrackItem = ({
           runOnJS(onRemove)(trackDisplay.id);
         });
       } else {
-        // Spring back to original position
-        translateX.value = withSpring(0);
-        opacity.value = withSpring(1);
+        // Smooth back to original position
+        translateX.value = withSpring(0, {
+          damping: 20,
+          stiffness: 300,
+        });
+        opacity.value = withSpring(1, {
+          damping: 20,
+          stiffness: 300,
+        });
       }
     },
     onFail: () => {
       // Reset to original position when gesture fails (e.g., due to vertical movement)
-      scale.value = withSpring(1);
-      translateX.value = withSpring(0);
-      opacity.value = withSpring(1);
+      scale.value = withSpring(1, {
+        damping: 25,
+        stiffness: 400,
+      });
+      translateX.value = withSpring(0, {
+        damping: 25,
+        stiffness: 400,
+      });
+      opacity.value = withSpring(1, {
+        damping: 25,
+        stiffness: 400,
+      });
     },
     onCancel: () => {
       // Reset to original position when gesture is cancelled
-      scale.value = withSpring(1);
-      translateX.value = withSpring(0);
-      opacity.value = withSpring(1);
+      scale.value = withSpring(1, {
+        damping: 25,
+        stiffness: 400,
+      });
+      translateX.value = withSpring(0, {
+        damping: 25,
+        stiffness: 400,
+      });
+      opacity.value = withSpring(1, {
+        damping: 25,
+        stiffness: 400,
+      });
     },
   });
 
@@ -141,7 +165,7 @@ const SwipeableTrackItem = ({
             style={[
               styles.trackPauseButton,
               {
-                backgroundColor: trackDisplay.isPlaying ? "#fef3c7" : "#dcfce7",
+                backgroundColor: trackDisplay.isPlaying ? "#dc2626" : "#16a34a",
               },
             ]}
             onPress={() => {
@@ -155,7 +179,7 @@ const SwipeableTrackItem = ({
             <FontAwesome
               name={trackDisplay.isPlaying ? "pause" : "play"}
               size={12}
-              color={trackDisplay.isPlaying ? "#f59e0b" : "#10b981"}
+              color="white"
             />
           </TouchableOpacity>
         </View>
@@ -163,7 +187,7 @@ const SwipeableTrackItem = ({
         {/* Volume Control */}
         <View style={styles.volumeSection}>
           <View style={styles.volumeControl}>
-            <FontAwesome name="volume-down" size={14} color="#64748b" />
+            <FontAwesome name="volume-down" size={14} color="#888" />
             <Slider
               style={styles.volumeSlider}
               minimumValue={0}
@@ -172,11 +196,11 @@ const SwipeableTrackItem = ({
               onValueChange={(volume) =>
                 onVolumeChange(trackDisplay.id, volume)
               }
-              minimumTrackTintColor="#3b82f6"
-              maximumTrackTintColor="#e2e8f0"
-              thumbTintColor="#3b82f6"
+              minimumTrackTintColor="#fbbf24"
+              maximumTrackTintColor="#333"
+              thumbTintColor="#fbbf24"
             />
-            <FontAwesome name="volume-up" size={14} color="#64748b" />
+            <FontAwesome name="volume-up" size={14} color="#888" />
             <Text style={styles.volumeValue}>
               {Math.round(trackDisplay.volume * 100)}%
             </Text>
@@ -279,8 +303,14 @@ const MixerModal = ({ visible, onClose }: MixerModalProps) => {
       // Fast velocity overrides position-based logic
       if (velocityY < -800) {
         // Fast upward swipe - expand
-        modalHeight.value = withSpring(EXPANDED_HEIGHT);
-        modalTranslateY.value = withSpring(-(SCREEN_HEIGHT * 0.3));
+        modalHeight.value = withSpring(EXPANDED_HEIGHT, {
+          damping: 20,
+          stiffness: 300,
+        });
+        modalTranslateY.value = withSpring(-(SCREEN_HEIGHT * 0.3), {
+          damping: 20,
+          stiffness: 300,
+        });
         isExpanded.value = true;
         return;
       }
@@ -314,13 +344,25 @@ const MixerModal = ({ visible, onClose }: MixerModalProps) => {
       if (translationY < -80) {
         // Swiped up significantly
         if (isExpanded.value) {
-          // Already expanded - spring back to normal expanded state
-          modalHeight.value = withSpring(EXPANDED_HEIGHT);
-          modalTranslateY.value = withSpring(-(SCREEN_HEIGHT * 0.3));
+          // Already expanded - smooth back to normal expanded state
+          modalHeight.value = withSpring(EXPANDED_HEIGHT, {
+            damping: 25,
+            stiffness: 350,
+          });
+          modalTranslateY.value = withSpring(-(SCREEN_HEIGHT * 0.3), {
+            damping: 25,
+            stiffness: 350,
+          });
         } else {
           // Not expanded - expand to normal state
-          modalHeight.value = withSpring(EXPANDED_HEIGHT);
-          modalTranslateY.value = withSpring(-(SCREEN_HEIGHT * 0.3));
+          modalHeight.value = withSpring(EXPANDED_HEIGHT, {
+            damping: 20,
+            stiffness: 300,
+          });
+          modalTranslateY.value = withSpring(-(SCREEN_HEIGHT * 0.3), {
+            damping: 20,
+            stiffness: 300,
+          });
           isExpanded.value = true;
         }
       } else if (translationY > 200 && !isExpanded.value) {
@@ -334,8 +376,14 @@ const MixerModal = ({ visible, onClose }: MixerModalProps) => {
         );
       } else if (translationY > 50 && isExpanded.value) {
         // From expanded state, small deliberate swipe down - return to compact
-        modalHeight.value = withSpring(COMPACT_HEIGHT);
-        modalTranslateY.value = withSpring(0);
+        modalHeight.value = withSpring(COMPACT_HEIGHT, {
+          damping: 20,
+          stiffness: 300,
+        });
+        modalTranslateY.value = withSpring(0, {
+          damping: 20,
+          stiffness: 300,
+        });
         isExpanded.value = false;
       } else if (translationY > 200 && isExpanded.value) {
         // From expanded state, longer swipe down - close modal
@@ -351,22 +399,46 @@ const MixerModal = ({ visible, onClose }: MixerModalProps) => {
         // Very small movements - return to current state
         if (isExpanded.value) {
           // Return to normal expanded state (handles stretch-back)
-          modalHeight.value = withSpring(EXPANDED_HEIGHT);
-          modalTranslateY.value = withSpring(-(SCREEN_HEIGHT * 0.3));
+          modalHeight.value = withSpring(EXPANDED_HEIGHT, {
+            damping: 25,
+            stiffness: 350,
+          });
+          modalTranslateY.value = withSpring(-(SCREEN_HEIGHT * 0.3), {
+            damping: 25,
+            stiffness: 350,
+          });
         } else {
-          modalHeight.value = withSpring(COMPACT_HEIGHT);
-          modalTranslateY.value = withSpring(0);
+          modalHeight.value = withSpring(COMPACT_HEIGHT, {
+            damping: 25,
+            stiffness: 350,
+          });
+          modalTranslateY.value = withSpring(0, {
+            damping: 25,
+            stiffness: 350,
+          });
         }
       }
     },
     onFail: () => {
       // Reset to current state
       if (isExpanded.value) {
-        modalHeight.value = withSpring(SCREEN_HEIGHT * 0.8);
-        modalTranslateY.value = withSpring(-(SCREEN_HEIGHT * 0.3));
+        modalHeight.value = withSpring(SCREEN_HEIGHT * 0.8, {
+          damping: 25,
+          stiffness: 350,
+        });
+        modalTranslateY.value = withSpring(-(SCREEN_HEIGHT * 0.3), {
+          damping: 25,
+          stiffness: 350,
+        });
       } else {
-        modalHeight.value = withSpring(SCREEN_HEIGHT * 0.5);
-        modalTranslateY.value = withSpring(0);
+        modalHeight.value = withSpring(SCREEN_HEIGHT * 0.5, {
+          damping: 25,
+          stiffness: 350,
+        });
+        modalTranslateY.value = withSpring(0, {
+          damping: 25,
+          stiffness: 350,
+        });
       }
     },
   });
@@ -512,7 +584,7 @@ const MixerModal = ({ visible, onClose }: MixerModalProps) => {
                       style={styles.closeButton}
                       onPress={handleClose}
                     >
-                      <FontAwesome name="times" size={16} color="#64748b" />
+                      <FontAwesome name="times" size={16} color="#888" />
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -521,7 +593,7 @@ const MixerModal = ({ visible, onClose }: MixerModalProps) => {
                 <View style={styles.content}>
                   {displayTracks.length === 0 ? (
                     <View style={styles.emptyState}>
-                      <FontAwesome name="music" size={48} color="#94a3b8" />
+                      <FontAwesome name="music" size={48} color="#666" />
                       <Text style={styles.emptyStateTitle}>
                         No sounds loaded
                       </Text>
@@ -555,7 +627,7 @@ const MixerModal = ({ visible, onClose }: MixerModalProps) => {
                 {/* Save Mix Button */}
                 <View style={styles.footer}>
                   <TouchableOpacity style={styles.saveMixButton}>
-                    <FontAwesome name="bookmark" size={16} color="white" />
+                    <FontAwesome name="bookmark" size={16} color="#000" />
                     <Text style={styles.saveMixText}>Save Current Mix</Text>
                   </TouchableOpacity>
                 </View>
@@ -585,7 +657,7 @@ const styles = StyleSheet.create({
     height: SCREEN_HEIGHT * 0.5, // Match the modal container height
   },
   modalContainer: {
-    backgroundColor: "#ffffff",
+    backgroundColor: "#000000",
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     height: "100%", // Fill the wrapper completely
@@ -594,7 +666,7 @@ const styles = StyleSheet.create({
       width: 0,
       height: -4,
     },
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.3,
     shadowRadius: 12,
     elevation: 8,
   },
@@ -609,7 +681,7 @@ const styles = StyleSheet.create({
     paddingTop: 16,
     paddingBottom: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "#f1f5f9",
+    borderBottomColor: "#333",
   },
   headerContent: {
     flex: 1,
@@ -617,12 +689,12 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 20,
     fontWeight: "700",
-    color: "#1e293b",
+    color: "white",
     marginBottom: 2,
   },
   subtitle: {
     fontSize: 13,
-    color: "#64748b",
+    color: "#888",
     fontWeight: "500",
   },
   headerActions: {
@@ -647,7 +719,7 @@ const styles = StyleSheet.create({
   closeButton: {
     padding: 8,
     borderRadius: 8,
-    backgroundColor: "#f8fafc",
+    backgroundColor: "#1a1a1a",
   },
   content: {
     flex: 1,
@@ -663,11 +735,11 @@ const styles = StyleSheet.create({
   emptyStateTitle: {
     fontSize: 18,
     fontWeight: "600",
-    color: "#64748b",
+    color: "#888",
   },
   emptyStateSubtitle: {
     fontSize: 14,
-    color: "#94a3b8",
+    color: "#666",
     textAlign: "center",
   },
 
@@ -679,11 +751,11 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
   },
   trackMixer: {
-    backgroundColor: "#f8fafc",
+    backgroundColor: "#1a1a1a",
     borderRadius: 12,
     padding: 12,
     borderWidth: 1,
-    borderColor: "#e2e8f0",
+    borderColor: "#333",
   },
   trackHeader: {
     flexDirection: "row",
@@ -697,12 +769,12 @@ const styles = StyleSheet.create({
   trackTitle: {
     fontSize: 14,
     fontWeight: "600",
-    color: "#1e293b",
+    color: "white",
     marginBottom: 2,
   },
   trackCategory: {
     fontSize: 10,
-    color: "#64748b",
+    color: "#888",
     textTransform: "uppercase",
     letterSpacing: 0.5,
     fontWeight: "500",
@@ -722,7 +794,7 @@ const styles = StyleSheet.create({
   volumeValue: {
     fontSize: 11,
     fontWeight: "600",
-    color: "#3b82f6",
+    color: "#fbbf24",
     textAlign: "right",
     minWidth: 35,
   },
@@ -730,19 +802,19 @@ const styles = StyleSheet.create({
   footer: {
     padding: 20,
     borderTopWidth: 1,
-    borderTopColor: "#f1f5f9",
+    borderTopColor: "#333",
   },
   saveMixButton: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#3b82f6",
+    backgroundColor: "#fbbf24",
     paddingVertical: 14,
     borderRadius: 12,
     gap: 8,
   },
   saveMixText: {
-    color: "white",
+    color: "#000",
     fontWeight: "600",
     fontSize: 16,
   },

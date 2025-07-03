@@ -10,9 +10,6 @@ import {
   Dimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useNavigation } from "@react-navigation/native";
-import { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
-import { AppTabsParamList } from "../../navigation/AppTabs";
 import { useAppSelector } from "../../store/hooks";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -38,11 +35,6 @@ const getVinylSize = () => {
   return Math.min(Math.max(vinylSize, minSize), maxSize);
 };
 
-type HomeScreenNavigationProp = BottomTabNavigationProp<
-  AppTabsParamList,
-  "Home"
->;
-
 // Import vinyl images
 const metallicBlueLargeVinyl = require("../../assets/pngImages/metallicBlueLargeVinyl.png");
 const metallicBlueVinyl = require("../../assets/pngImages/metallicBlueVinyl.png");
@@ -59,7 +51,6 @@ interface HomeScreenProps {
 }
 
 export default function HomeScreen({ onProfilePress }: HomeScreenProps) {
-  const navigation = useNavigation<HomeScreenNavigationProp>();
   const { user } = useAppSelector((state) => state.auth);
   const [searchText, setSearchText] = useState("");
 
@@ -122,7 +113,7 @@ export default function HomeScreen({ onProfilePress }: HomeScreenProps) {
           />
           <TextInput
             style={styles.searchInput}
-            placeholder="Search"
+            placeholder=""
             placeholderTextColor="#666"
             value={searchText}
             onChangeText={setSearchText}
