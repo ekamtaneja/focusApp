@@ -97,6 +97,19 @@ function CustomTabBar({
     extrapolate: "clamp",
   });
 
+  // Elastic scale animation - shrinks, stretches wide at midpoint, then returns to normal
+  const indicatorScaleX = scrollPosition.interpolate({
+    inputRange: [0, 0.25, 0.5, 0.75, 1],
+    outputRange: [1, 0.8, 1.6, 0.8, 1], // Normal -> Smaller -> Wide -> Smaller -> Normal
+    extrapolate: "clamp",
+  });
+
+  const indicatorScaleY = scrollPosition.interpolate({
+    inputRange: [0, 0.25, 0.5, 0.75, 1],
+    outputRange: [1, 0.9, 0.6, 0.9, 1], // Normal -> Slightly shorter -> Very short -> Slightly shorter -> Normal
+    extrapolate: "clamp",
+  });
+
   return (
     <View style={styles.floatingTabContainer}>
       <View style={styles.floatingTabBar}>
@@ -105,7 +118,11 @@ function CustomTabBar({
           style={[
             styles.slidingIndicator,
             {
-              transform: [{ translateX: indicatorTranslateX }],
+              transform: [
+                { translateX: indicatorTranslateX },
+                { scaleX: indicatorScaleX },
+                { scaleY: indicatorScaleY },
+              ],
             },
           ]}
         />
