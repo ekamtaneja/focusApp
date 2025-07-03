@@ -35,8 +35,7 @@ import { logout } from "../store/slices/authSlice";
 const { width: screenWidth, height: screenHeight } = Dimensions.get("window");
 
 export type AppTabsParamList = {
-  Home: undefined;
-  Library: undefined;
+  MainApp: undefined;
   Profile: undefined;
 };
 
@@ -46,7 +45,7 @@ type RootStackParamList = {
   App: undefined;
 };
 
-const Stack = createStackNavigator<{ Profile: undefined }>();
+const Stack = createStackNavigator<AppTabsParamList>();
 
 // Import tab icons
 const folderIconWhite = require("../assets/pngImages/folderIconWhite.png");
@@ -137,11 +136,11 @@ function CustomTabBar({
 }
 
 // Main pager component with iPhone-style navigation
-function PageNavigator() {
+function MainAppScreen() {
   const [currentPage, setCurrentPage] = useState(0);
   const [showMixer, setShowMixer] = useState(false);
-  const [showProfile, setShowProfile] = useState(false);
   const pagerRef = useRef<PagerView>(null);
+  const navigation = useNavigation<StackNavigationProp<AppTabsParamList>>();
 
   const handlePageSelected = (event: any) => {
     setCurrentPage(event.nativeEvent.position);
@@ -156,6 +155,10 @@ function PageNavigator() {
     setShowMixer(true);
   };
 
+  const handleProfilePress = () => {
+    navigation.navigate("Profile");
+  };
+
   return (
     <View style={{ flex: 1 }}>
       <PagerView
@@ -167,12 +170,12 @@ function PageNavigator() {
       >
         {/* Page 0: Home Screen */}
         <View key="home" style={{ flex: 1 }}>
-          <HomeScreen />
+          <HomeScreen onProfilePress={handleProfilePress} />
         </View>
 
         {/* Page 1: Library Screen */}
         <View key="library" style={{ flex: 1 }}>
-          <LibraryScreen />
+          <LibraryScreen onProfilePress={handleProfilePress} />
         </View>
       </PagerView>
 
@@ -185,87 +188,26 @@ function PageNavigator() {
 
       {/* Mixer Modal */}
       <MixerModal visible={showMixer} onClose={() => setShowMixer(false)} />
-
-      {/* Profile Modal */}
-      {showProfile && (
-        <View style={styles.modalOverlay}>
-          <TouchableOpacity
-            style={styles.modalOverlay}
-            onPress={() => setShowProfile(false)}
-            activeOpacity={1}
-          >
-            <TouchableOpacity
-              style={styles.modalContainer}
-              activeOpacity={1}
-              onPress={(e) => e.stopPropagation()}
-            >
-              <ProfileScreen />
-            </TouchableOpacity>
-          </TouchableOpacity>
-        </View>
-      )}
     </View>
   );
 }
 
 export default function AppTabs() {
-  const navigation = useNavigation<StackNavigationProp<RootStackParamList>>();
-  const dispatch = useAppDispatch();
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
-
-  const handleLogout = useCallback(async () => {
-    try {
-      setIsLoggingOut(true);
-
-      // Sign out from Google if signed in with Google
-      const userInfo = await GoogleSignin.getCurrentUser();
-      if (userInfo) {
-        await GoogleSignin.signOut();
-      }
-
-      // Sign out from Supabase
-      const { error } = await supabase.auth.signOut();
-      if (error) {
-        console.error("Supabase logout error:", error);
-        setIsLoggingOut(false);
-      } else {
-        // Update Redux state
-        dispatch(logout());
-
-        // Navigate to auth stack with custom slide animation
-        navigation.reset({
-          index: 0,
-          routes: [{ name: "Auth" }],
-        });
-      }
-    } catch (error) {
-      console.error("Error signing out:", error);
-      setIsLoggingOut(false);
-    }
-  }, [dispatch, navigation]);
-
-  return <PageNavigator />;
+  return (
+    <Stack.Navigator
+      screenOptions={{
+        headerShown: false,
+        cardStyleInterpolator: CardStyleInterpolators.forHorizontalIOS,
+      }}
+    >
+      <Stack.Screen name="MainApp" component={MainAppScreen} />
+      <Stack.Screen name="Profile" component={ProfileScreen} />
+    </Stack.Navigator>
+  );
 }
 
-// Styles for modal
+// Styles for floating tab bar
 const styles = StyleSheet.create({
-  modalOverlay: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  modalContainer: {
-    width: screenWidth * 0.9,
-    height: screenHeight * 0.8,
-    backgroundColor: "#000000",
-    borderRadius: 20,
-    overflow: "hidden",
-  },
   floatingTabContainer: {
     position: "absolute",
     bottom: 30,

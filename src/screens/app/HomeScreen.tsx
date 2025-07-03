@@ -54,7 +54,11 @@ const cyanVinyl = require("../../assets/pngImages/cyanVinyl.png");
 const orangeVinyl = require("../../assets/pngImages/orangeVinyl.png");
 const indigoVinyl = require("../../assets/pngImages/indigoVinyl.png");
 
-export default function HomeScreen() {
+interface HomeScreenProps {
+  onProfilePress?: () => void;
+}
+
+export default function HomeScreen({ onProfilePress }: HomeScreenProps) {
   const navigation = useNavigation<HomeScreenNavigationProp>();
   const { user } = useAppSelector((state) => state.auth);
   const [searchText, setSearchText] = useState("");
@@ -105,10 +109,7 @@ export default function HomeScreen() {
     <SafeAreaView style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.profileButton}
-          onPress={() => navigation.navigate("Profile")}
-        >
+        <TouchableOpacity style={styles.profileButton} onPress={onProfilePress}>
           <Text style={styles.profileInitial}>{userInitial}</Text>
         </TouchableOpacity>
 
