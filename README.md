@@ -1,4 +1,4 @@
-# focusApp
+# focusApp (WIP)
 
 A React Native app for building custom ambient soundscapes to help you focus. Mix and layer sounds from a curated library, save your favourite combinations, and let the vinyl-inspired UI make the experience feel tangible.
 
